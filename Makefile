@@ -23,7 +23,7 @@ internal/publicapi/client.gen.go: public-api.yaml
 		-o internal/publicapi/client.gen.go \
 		public-api.yaml
 
-generate: openapi
+generate: openapi internal/publicapi/client.gen.go
 
 test:
 	go test ./...

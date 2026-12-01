@@ -145,6 +145,17 @@ Full pod detail including remediation (fix summary, risk, confidence, current/re
 
 Lists workloads with active mute/dismissal rules. Flags: `--page-size`, `--page-token`, `--all`, `--page-cap`. Read-only — rules can only be created/removed via the web app.
 
+## alerts
+
+Read-only. `pscli alerts list|summary|facets|rules list|rules show`.
+
+- `alerts list` filters (all repeatable, server-side): `-c` cluster (name or UID), `-n` namespace, `-m` workload, `-t` workload type, `--status active|inactive|resolved`, `--severity high|medium|low`, `--alert-type resilience|cost|waste`, `--indicator`, `--acknowledged`/`--unacknowledged`; exclusions: `--ex-namespace`, `--ex-status`, `--ex-severity`, `--ex-alert-type`.
+- Sort with `-s <field>` (e.g. `created_at`, `last_seen`, `alert_severity_level`, `status`) and `-r asc|desc` (requires `-s`). Default is `created_at` desc.
+- Cursor pagination: `--page-size` 1-1000 (default 100), `--page-token` (from `pagination.next`), `--all` with `--page-cap` (default 50). `-o json` returns `{alerts, pagination{next,prev,page_size,total}}`; `-o jsonl` returns one alert per line without the cursor.
+- Resilience alerts are limited to the past 30 days; cost/waste alerts are not time-bounded. `alerts summary` returns `{resilience, cost, waste, total}` of active alerts.
+- `alerts facets` returns the distinct values per filter field under the current selection (accepts the same filters).
+- `alerts rules list` lists rules; `alerts rules show <uuid>` shows one (an alert's `alert_config_id` is its rule id).
+
 ## automation
 
 `pscli automation audit-logs` — last 30 days, cursor pagination.
