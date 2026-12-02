@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -137,13 +138,16 @@ func TestClientListAllAlertsFollowsCursorsAndHonoursCap(t *testing.T) {
 		}
 	})
 
-	t.Run("errors_when_the_page_cap_is_hit", func(t *testing.T) {
+	t.Run("returns_the_fetched_alerts_with_a_page_cap_error", func(t *testing.T) {
 		server, _ := alertsServer(t, func(map[string]any) string {
-			return `{"data":[],"meta":{"pagination":{"next":"MORE","prev":null,"page_size":1,"total":9}}}`
+			return `{"data":[` + strings.Replace(alertJSON, "%s", noAck, 1) + `],"meta":{"pagination":{"next":"MORE","prev":null,"page_size":1,"total":9}}}`
 		})
-		_, _, err := newTestClient().ListAllAlerts(context.Background(), server.URL+"/public/v1", "service-token", ListAlertsInput{}, 2)
-		if err == nil || !strings.Contains(err.Error(), "page cap 2") {
-			t.Fatalf("error = %v, want page cap error", err)
+		alerts, pagination, err := newTestClient().ListAllAlerts(context.Background(), server.URL+"/public/v1", "service-token", ListAlertsInput{}, 2)
+		if !errors.Is(err, ErrAlertsPageCap) || !strings.Contains(err.Error(), "2 pages") {
+			t.Fatalf("error = %v, want ErrAlertsPageCap", err)
+		}
+		if len(alerts) != 2 || pagination.Next != "MORE" {
+			t.Fatalf("alerts=%d pagination=%+v, want the 2 fetched alerts and the resume cursor", len(alerts), pagination)
 		}
 	})
 }

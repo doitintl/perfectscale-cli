@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -162,9 +163,13 @@ func (c *Client) ListAlerts(ctx context.Context, publicAPIBaseURL string, token 
 	}, nil
 }
 
+// ErrAlertsPageCap is wrapped by the error ListAllAlerts returns when the page cap stops the walk before the last
+// page. The alerts collected up to that point are returned alongside it, so callers can still use them.
+var ErrAlertsPageCap = errors.New("alerts page cap reached")
+
 // ListAllAlerts walks `next` cursors until the server reports no further page. pageCap
 // bounds the number of pages fetched (<=0 uses the default of 50); when it is hit the
-// alerts collected so far are returned together with an error.
+// alerts collected so far are returned together with an error wrapping ErrAlertsPageCap.
 func (c *Client) ListAllAlerts(ctx context.Context, publicAPIBaseURL string, token string, input ListAlertsInput, pageCap int) ([]Alert, AlertPagination, error) {
 	if pageCap <= 0 {
 		pageCap = 50
@@ -188,7 +193,7 @@ func (c *Client) ListAllAlerts(ctx context.Context, publicAPIBaseURL string, tok
 		input.PageToken = last.Next
 	}
 
-	return all, last, fmt.Errorf("alerts page cap %d reached; narrow the filters or pass --page-cap to lift the limit", pageCap)
+	return all, last, fmt.Errorf("%w: %d pages fetched; narrow the filters or pass --page-cap to lift the limit", ErrAlertsPageCap, pageCap)
 }
 
 // AlertsSummary holds active alert counts by alert type.

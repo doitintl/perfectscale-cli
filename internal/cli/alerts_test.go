@@ -2,11 +2,14 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/perfectscale/poc-cli/internal/api"
 )
 
 const cliAlertBody = `{"data":[{"id":"11111111-1111-1111-1111-111111111111","tenant_id":"t","cluster_uid":"cluster-1","workload_id":"w","workload_name":"api","workload_type":"Deployment","container_id":"c","namespace":"backend","status":"active","alert_type":"resilience","acknowledge":{"user_id":"","user_name":"","updated_at":"0001-01-01T00:00:00Z"},"indicator":"oom","alert_config":"22222222-2222-2222-2222-222222222222","metadata":{},"last_seen":"2026-04-02T00:00:00Z","created_at":"2026-04-01T00:00:00Z","updated_at":"2026-04-02T00:00:00Z","notify_status":"success","routed_channels":[],"alert_severity_level":"high","workload_automation_status_v2":"Active"}],"meta":{"pagination":{"next":"NEXT","prev":null,"page_size":100,"total":5}}}`
@@ -36,6 +39,18 @@ func alertsAPIServer(t *testing.T, onAlerts func(body map[string]any)) *httptest
 	}))
 	t.Cleanup(server.Close)
 	return server
+}
+
+func TestAlertsListAllPrintsFetchedAlertsWhenPageCapIsHit(t *testing.T) {
+	server := alertsAPIServer(t, nil)
+
+	out, err := runNodegroupsCLI(t, server.URL, "alerts", "list", "--all", "--page-cap", "2", "-o", "jsonl")
+	if err == nil || !errors.Is(err, api.ErrAlertsPageCap) {
+		t.Fatalf("error = %v, want the page cap error after the output", err)
+	}
+	if lines := strings.Split(strings.TrimSpace(out), "\n"); len(lines) != 2 || !strings.Contains(lines[0], "11111111-1111-1111-1111-111111111111") {
+		t.Fatalf("output = %q, want the 2 alerts fetched before the cap", out)
+	}
 }
 
 func TestAlertsListWiresFiltersSortAndPagination(t *testing.T) {

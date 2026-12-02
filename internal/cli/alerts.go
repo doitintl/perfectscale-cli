@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -189,11 +190,18 @@ func runAlertsList(c *ucli.Context) error {
 		page, err = rt.API.ListAlerts(c.Context, data.PublicAPIURL, token, input)
 		alerts, pagination = page.Alerts, page.Pagination
 	}
-	if err != nil {
+	// A hit page cap still yields everything fetched so far: render it first so scripts keep their data, then
+	// fail so that the truncation is not silent.
+	capped := errors.Is(err, api.ErrAlertsPageCap)
+	if err != nil && !capped {
 		return err
 	}
 
-	return renderAlerts(rt, alerts, pagination, clusterNames(clusters))
+	if renderErr := renderAlerts(rt, alerts, pagination, clusterNames(clusters)); renderErr != nil {
+		return renderErr
+	}
+
+	return err
 }
 
 func runAlertsSummary(c *ucli.Context) error {
