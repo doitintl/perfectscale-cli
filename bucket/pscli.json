@@ -1,19 +1,19 @@
 {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/doitintl/perfectscale-cli/releases/download/v1.2.0/pscli-windows-amd64.zip",
+            "url": "https://github.com/doitintl/perfectscale-cli/releases/download/v1.3.0/pscli-windows-amd64.zip",
             "bin": [
                 "pscli.exe"
             ],
-            "hash": "ed43c0f7ea0e90a9e3e39509060f793ac52ae2217b9498fdd1164281994e413a"
+            "hash": "beaa7052f8dd89ea998403494f5ad29e39f87a39c0ddfa5430a34c814d26700c"
         },
         "arm64": {
-            "url": "https://github.com/doitintl/perfectscale-cli/releases/download/v1.2.0/pscli-windows-arm64.zip",
+            "url": "https://github.com/doitintl/perfectscale-cli/releases/download/v1.3.0/pscli-windows-arm64.zip",
             "bin": [
                 "pscli.exe"
             ],
-            "hash": "f2ace877ebf5af7c6bc9fe219f182623ed089f8e38802add207cb7cec7966a9f"
+            "hash": "7a4f4599afbb315ebd6dfe7aa58c6c1fe0f26326a29ed1e1b8c66b1b21e60118"
         }
     },
     "homepage": "https://github.com/doitintl/perfectscale-cli",
