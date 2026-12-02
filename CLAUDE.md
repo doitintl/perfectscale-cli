@@ -52,6 +52,12 @@ Supported command groups:
   - `muted`
 - `automation`
   - `audit-logs`
+- `alerts`
+  - `list`
+  - `summary`
+  - `facets`
+  - `rules list`
+  - `rules show`
 - `realized-savings`
   - `summary`
   - `clusters`
@@ -131,6 +137,9 @@ Important current limitations:
 - automation audit logs are limited to the last 30 days, with cursor pagination
   (no offset-based access); `cluster_uids` and `namespaces` are server-side
   filters, while `--execution` is client-side
+- alerts are read-only (no acknowledge or rule mutation in the public API); `alerts list`
+  filters, sorting and cursor pagination are server-side, `--cluster` names are resolved
+  to UIDs locally
 - realized savings go back at most 13 months, count automated savings only, and
   ranges older than 6 months must be whole calendar months (the API answers 422
   `partial_month_range` with the range to send)

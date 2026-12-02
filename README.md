@@ -18,7 +18,7 @@ It is optimized for fast terminal exploration and agent-friendly output, with:
 
 This CLI is intentionally public-API only. Command groups: `auth`,
 `clusters`, `namespaces`, `workloads`, `nodegroups`, `unevictable`,
-`automation`, `realized-savings`, `open`, plus `update`, `skill`, and `commands` — see their dedicated sections
+`automation`, `alerts`, `realized-savings`, `open`, plus `update`, `skill`, and `commands` — see their dedicated sections
 below for subcommands and flags.
 
 ## Authentication
@@ -571,6 +571,58 @@ Notes:
 - `--execution` filters client-side to one of `regular-eviction`,
   `inplace-resize`, or `cleanup`.
 
+## Alerts Commands
+
+`alerts list|summary|facets|rules list|rules show` read Perfectscale alerts and
+alert rules (read-only; acknowledging and rule changes are not available through
+the public API).
+
+Examples:
+
+```bash
+pscli alerts summary
+pscli alerts list
+pscli alerts list --status active --severity high
+pscli alerts list -c prod-a -n payments --alert-type resilience
+pscli alerts list --unacknowledged -s last_seen -r desc
+pscli alerts list --ex-namespace kube-system --all -o jsonl
+pscli alerts facets -c prod-a
+pscli alerts rules list
+pscli alerts rules show 3f0c2d1e-8a4b-4c6e-9d57-0a1b2c3d4e5f
+```
+
+`alerts list` prints a table with the cluster name, alert type, status, severity,
+indicator, workload, who acknowledged it, and when it was last seen. `alerts
+summary` prints the active count per alert type. `alerts facets` lists the values
+available for each filter. `alerts rules list` and `alerts rules show <rule-id>`
+cover the alert (budget) rules.
+
+Notes:
+
+- Filters are repeatable and server-side: `--cluster` (`-c`, name or UID),
+  `--namespace` (`-n`), `--workload` (`-m`), `--type` (`-t`), `--status`
+  (`active|inactive|resolved`), `--severity` (`high|medium|low`), `--alert-type`
+  (`resilience|cost|waste`), `--indicator`, `--acknowledged` / `--unacknowledged`.
+- `--ex-namespace`, `--ex-status`, `--ex-severity`, `--ex-alert-type` exclude
+  values. A field cannot be both filtered and excluded.
+- `--sort` (`-s`) takes a server field such as `created_at`, `last_seen`,
+  `alert_severity_level` or `status`; `--order` (`-r`) is `asc` or `desc` and
+  requires `--sort`. The server default is `created_at` descending.
+- `--page-size` is 1–1000 (default 100). `--page-token` consumes
+  `pagination.next` from a previous response. `--all` follows cursors, capped by
+  `--page-cap` (default 50).
+- Resilience alerts are limited to those last seen in the past 30 days; cost and
+  waste alerts are not time-bounded. `alerts summary` counts active alerts only.
+- `-o jsonl` prints one alert per line and drops the pagination cursor; pair it
+  with `--all`.
+- `alerts rules show` takes the rule id as its argument; put flags such as
+  `-o json` before the id. Cost and waste alerts carry their rule id as
+  `alert_config_id`; resilience alerts have no rule (an all-zero id).
+- `alerts rules show -o table` prints the target count only; use `-o json` to see
+  the targets and notification profiles. Both outputs include the profile ids
+  (`notification_profile_ids` in the table, `notification_profiles_with_id` in JSON)
+  and the rule's `correlation_id`. Every alert carries its `workload_id`.
+
 ## Realized Savings Commands
 
 `realized-savings summary|clusters|namespaces|workloads` show how much
@@ -780,4 +832,5 @@ into CLI types.
 - workloads are fixed to a `30d` period because the public endpoint is fixed-window
 - namespace and many workload filters are client-side
 - CSV is the only export format in v1
+- alerts are read-only: acknowledging alerts and creating or changing alert rules are not part of the public API
 

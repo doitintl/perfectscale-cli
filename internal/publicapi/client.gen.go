@@ -15,12 +15,92 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const (
 	AuthScopes = "auth.Scopes"
+)
+
+// Defines values for AlertNotifyStatus.
+const (
+	AlertNotifyStatusFailure AlertNotifyStatus = "failure"
+	AlertNotifyStatusSuccess AlertNotifyStatus = "success"
+	AlertNotifyStatusWarning AlertNotifyStatus = "warning"
+)
+
+// Defines values for AlertRoutedStatus.
+const (
+	AlertRoutedStatusFailure  AlertRoutedStatus = "failure"
+	AlertRoutedStatusFallback AlertRoutedStatus = "fallback"
+	AlertRoutedStatusSuccess  AlertRoutedStatus = "success"
+)
+
+// Defines values for AlertRuleLevel.
+const (
+	AlertRuleLevelCluster      AlertRuleLevel = "cluster"
+	AlertRuleLevelNamespace    AlertRuleLevel = "namespace"
+	AlertRuleLevelOrganization AlertRuleLevel = "organization"
+	AlertRuleLevelWorkload     AlertRuleLevel = "workload"
+)
+
+// Defines values for AlertRulePeriodGranularity.
+const (
+	Day   AlertRulePeriodGranularity = "day"
+	Hour  AlertRulePeriodGranularity = "hour"
+	Month AlertRulePeriodGranularity = "month"
+	Week  AlertRulePeriodGranularity = "week"
+)
+
+// Defines values for AlertSeverityLevel.
+const (
+	AlertSeverityLevelHigh   AlertSeverityLevel = "high"
+	AlertSeverityLevelLow    AlertSeverityLevel = "low"
+	AlertSeverityLevelMedium AlertSeverityLevel = "medium"
+)
+
+// Defines values for AlertSortBy.
+const (
+	AlertSortByAcknowledgedBy     AlertSortBy = "acknowledged_by"
+	AlertSortByAlertSeverityLevel AlertSortBy = "alert_severity_level"
+	AlertSortByAlertType          AlertSortBy = "alert_type"
+	AlertSortByClusterName        AlertSortBy = "cluster_name"
+	AlertSortByClusterUid         AlertSortBy = "cluster_uid"
+	AlertSortByContainerId        AlertSortBy = "container_id"
+	AlertSortByCreatedAt          AlertSortBy = "created_at"
+	AlertSortByCurrentValue       AlertSortBy = "current_value"
+	AlertSortByGranularity        AlertSortBy = "granularity"
+	AlertSortByIndicator          AlertSortBy = "indicator"
+	AlertSortByLastSeen           AlertSortBy = "last_seen"
+	AlertSortByLevel              AlertSortBy = "level"
+	AlertSortByName               AlertSortBy = "name"
+	AlertSortByNamespace          AlertSortBy = "namespace"
+	AlertSortByStatus             AlertSortBy = "status"
+	AlertSortByThreshold          AlertSortBy = "threshold"
+	AlertSortByWorkloadName       AlertSortBy = "workload_name"
+	AlertSortByWorkloadType       AlertSortBy = "workload_type"
+)
+
+// Defines values for AlertSortDirection.
+const (
+	AlertSortDirectionAsc  AlertSortDirection = "asc"
+	AlertSortDirectionDesc AlertSortDirection = "desc"
+)
+
+// Defines values for AlertStatus.
+const (
+	AlertStatusActive   AlertStatus = "active"
+	AlertStatusInactive AlertStatus = "inactive"
+	AlertStatusResolved AlertStatus = "resolved"
+)
+
+// Defines values for AlertType.
+const (
+	AlertTypeCost       AlertType = "cost"
+	AlertTypeResilience AlertType = "resilience"
+	AlertTypeWaste      AlertType = "waste"
 )
 
 // Defines values for ClusterCloud.
@@ -138,13 +218,13 @@ const (
 
 // Defines values for WorkloadAutomationStatus.
 const (
-	Active             WorkloadAutomationStatus = "Active"
-	DisabledByUser     WorkloadAutomationStatus = "DisabledByUser"
-	MixedLimitReached  WorkloadAutomationStatus = "MixedLimitReached"
-	NotEnabled         WorkloadAutomationStatus = "NotEnabled"
-	NotSupported       WorkloadAutomationStatus = "NotSupported"
-	SystemLimitReached WorkloadAutomationStatus = "SystemLimitReached"
-	UserLimitReached   WorkloadAutomationStatus = "UserLimitReached"
+	WorkloadAutomationStatusActive             WorkloadAutomationStatus = "Active"
+	WorkloadAutomationStatusDisabledByUser     WorkloadAutomationStatus = "DisabledByUser"
+	WorkloadAutomationStatusMixedLimitReached  WorkloadAutomationStatus = "MixedLimitReached"
+	WorkloadAutomationStatusNotEnabled         WorkloadAutomationStatus = "NotEnabled"
+	WorkloadAutomationStatusNotSupported       WorkloadAutomationStatus = "NotSupported"
+	WorkloadAutomationStatusSystemLimitReached WorkloadAutomationStatus = "SystemLimitReached"
+	WorkloadAutomationStatusUserLimitReached   WorkloadAutomationStatus = "UserLimitReached"
 )
 
 // Defines values for ListUnevictablePodsParamsMute.
@@ -179,9 +259,242 @@ const (
 
 // Defines values for GetUnevictableReportParamsSortOrder.
 const (
-	GetUnevictableReportParamsSortOrderAsc  GetUnevictableReportParamsSortOrder = "asc"
-	GetUnevictableReportParamsSortOrderDesc GetUnevictableReportParamsSortOrder = "desc"
+	Asc  GetUnevictableReportParamsSortOrder = "asc"
+	Desc GetUnevictableReportParamsSortOrder = "desc"
 )
+
+// Acknowledge defines model for Acknowledge.
+type Acknowledge struct {
+	UpdatedAt time.Time `json:"updated_at"`
+	UserId    string    `json:"user_id"`
+	UserName  string    `json:"user_name"`
+}
+
+// Alert defines model for Alert.
+type Alert struct {
+	Acknowledge                     Acknowledge                      `json:"acknowledge"`
+	AlertConfig                     openapi_types.UUID               `json:"alert_config"`
+	AlertSeverityLevel              AlertSeverityLevel               `json:"alert_severity_level"`
+	AlertType                       AlertType                        `json:"alert_type"`
+	ClusterUid                      string                           `json:"cluster_uid"`
+	ContainerId                     string                           `json:"container_id"`
+	CreatedAt                       time.Time                        `json:"created_at"`
+	Id                              uuid.UUID                        `json:"id"`
+	Indicator                       *string                          `json:"indicator"`
+	LastSeen                        time.Time                        `json:"last_seen"`
+	Metadata                        map[string]interface{}           `json:"metadata"`
+	Namespace                       string                           `json:"namespace"`
+	NotifyStatus                    AlertNotifyStatus                `json:"notify_status"`
+	RoutedChannels                  []AlertRoutedChannel             `json:"routed_channels"`
+	Status                          AlertStatus                      `json:"status"`
+	TenantId                        string                           `json:"tenant_id"`
+	UpdatedAt                       time.Time                        `json:"updated_at"`
+	WorkloadAutomationStatusTooltip *WorkloadAutomationStatusTooltip `json:"workload_automation_status_tooltip,omitempty"`
+	WorkloadAutomationStatusV2      string                           `json:"workload_automation_status_v2"`
+	WorkloadId                      string                           `json:"workload_id"`
+	WorkloadName                    string                           `json:"workload_name"`
+	WorkloadType                    string                           `json:"workload_type"`
+}
+
+// AlertFacetSearch Optional per-field search terms: each narrows only its own field's
+// option list, as a case-insensitive substring match.
+type AlertFacetSearch struct {
+	AcknowledgedBy             *string `json:"acknowledged_by,omitempty" validate:"omitempty,max=200"`
+	AlertSeverityLevel         *string `json:"alert_severity_level,omitempty" validate:"omitempty,max=200"`
+	AlertType                  *string `json:"alert_type,omitempty" validate:"omitempty,max=200"`
+	ChannelName                *string `json:"channel_name,omitempty" validate:"omitempty,max=200"`
+	ClusterUid                 *string `json:"cluster_uid,omitempty" validate:"omitempty,max=200"`
+	ContainerId                *string `json:"container_id,omitempty" validate:"omitempty,max=200"`
+	Granularity                *string `json:"granularity,omitempty" validate:"omitempty,max=200"`
+	Indicator                  *string `json:"indicator,omitempty" validate:"omitempty,max=200"`
+	Label                      *string `json:"label,omitempty" validate:"omitempty,max=200"`
+	Level                      *string `json:"level,omitempty" validate:"omitempty,max=200"`
+	Name                       *string `json:"name,omitempty" validate:"omitempty,max=200"`
+	Namespace                  *string `json:"namespace,omitempty" validate:"omitempty,max=200"`
+	Status                     *string `json:"status,omitempty" validate:"omitempty,max=200"`
+	WorkloadAutomationStatusV2 *string `json:"workload_automation_status_v2,omitempty" validate:"omitempty,max=200"`
+	WorkloadName               *string `json:"workload_name,omitempty" validate:"omitempty,max=200"`
+	WorkloadType               *string `json:"workload_type,omitempty" validate:"omitempty,max=200"`
+}
+
+// AlertFacets Per-field facet option lists: the distinct values available for each
+// filterable field under the current selection. Sorted ascending; empty
+// lists marshal as []. cluster_uid holds UIDs (resolve to names via the
+// clusters list). acknowledged is not faceted — a bool's two options are
+// static.
+type AlertFacets struct {
+	AcknowledgedBy     []string `json:"acknowledged_by"`
+	AlertSeverityLevel []string `json:"alert_severity_level"`
+	AlertType          []string `json:"alert_type"`
+
+	// ChannelName Non-cascading: all tenant channel names, from psc-integrations.
+	ChannelName                []string `json:"channel_name"`
+	ClusterUid                 []string `json:"cluster_uid"`
+	ContainerId                []string `json:"container_id"`
+	Granularity                []string `json:"granularity"`
+	Indicator                  []string `json:"indicator"`
+	Label                      []string `json:"label"`
+	Level                      []string `json:"level"`
+	Name                       []string `json:"name"`
+	Namespace                  []string `json:"namespace"`
+	Status                     []string `json:"status"`
+	WorkloadAutomationStatusV2 []string `json:"workload_automation_status_v2"`
+	WorkloadName               []string `json:"workload_name"`
+	WorkloadType               []string `json:"workload_type"`
+}
+
+// AlertFilterSet A set of per-field filter values applied to the alerts query.
+// Each field is an optional array of string values.
+// - An empty or absent array means no filter is applied for that field.
+// - Each field may hold at most 50 values.
+// - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+type AlertFilterSet struct {
+	// Acknowledged True: only alerts with at least one acknowledgement.
+	// False: only alerts with no acknowledgement.
+	// Absent: no filter on acknowledgement state.
+	Acknowledged *bool `json:"acknowledged,omitempty"`
+
+	// AcknowledgedBy Acknowledge.user_name.
+	AcknowledgedBy     []string `json:"acknowledged_by,omitempty"`
+	AlertSeverityLevel []string `json:"alert_severity_level,omitempty"`
+	AlertType          []string `json:"alert_type,omitempty"`
+	ChannelName        []string `json:"channel_name,omitempty" validate:"omitempty,max=50"`
+	ClusterUid         []string `json:"cluster_uid,omitempty"`
+	ContainerId        []string `json:"container_id,omitempty"`
+
+	// Granularity Budget alert period granularity (metadata.period.granularity).
+	Granularity []string `json:"granularity,omitempty"`
+	Indicator   []string `json:"indicator,omitempty"`
+
+	// Label Matches if the label key exists in either metadata.targets[...].labels_include or labels_exclude.
+	Label []string `json:"label,omitempty"`
+
+	// Level Budget alert target level (metadata.level).
+	Level []string `json:"level,omitempty"`
+
+	// Name Budget alert name (metadata.name).
+	Name                       []string `json:"name,omitempty"`
+	Namespace                  []string `json:"namespace,omitempty"`
+	Status                     []string `json:"status,omitempty"`
+	WorkloadAutomationStatusV2 []string `json:"workload_automation_status_v2,omitempty"`
+	WorkloadName               []string `json:"workload_name,omitempty"`
+	WorkloadType               []string `json:"workload_type,omitempty"`
+}
+
+// AlertNotifyStatus defines model for AlertNotifyStatus.
+type AlertNotifyStatus string
+
+// AlertRoutedChannel defines model for AlertRoutedChannel.
+type AlertRoutedChannel struct {
+	ChannelName string            `json:"channel_name"`
+	Id          uuid.UUID         `json:"id"`
+	SentAt      time.Time         `json:"sent_at"`
+	Status      AlertRoutedStatus `json:"status"`
+}
+
+// AlertRoutedStatus defines model for AlertRoutedStatus.
+type AlertRoutedStatus string
+
+// AlertRule defines model for AlertRule.
+type AlertRule struct {
+	CorrelationId *string             `json:"correlation_id,omitempty"`
+	CreatedBy     *string             `json:"created_by,omitempty"`
+	Id            *openapi_types.UUID `json:"id,omitempty"`
+	IsActive      *bool               `json:"is_active,omitempty"`
+	Level         AlertRuleLevel      `json:"level"`
+	Name          string              `json:"name"`
+	Notifications *struct {
+		Profiles       *[]string `json:"profiles,omitempty"`
+		ProfilesWithId *[]struct {
+			Id   openapi_types.UUID `json:"id"`
+			Name string             `json:"name"`
+		} `json:"profiles_with_id,omitempty"`
+	} `json:"notifications,omitempty"`
+	Period struct {
+		Granularity       AlertRulePeriodGranularity `json:"granularity"`
+		LastDayOfTheMonth *bool                      `json:"last_day_of_the_month,omitempty"`
+		Start             *time.Time                 `json:"start,omitempty"`
+	} `json:"period"`
+	Scope   AlertType `json:"scope"`
+	Targets *[]struct {
+		ClusterUid *string `json:"cluster_uid,omitempty"`
+		Labels     *struct {
+			Exclude map[string][]string `json:"exclude"`
+			Include map[string][]string `json:"include"`
+		} `json:"labels,omitempty"`
+		Namespace    *string `json:"namespace,omitempty"`
+		WorkloadName *string `json:"workload_name,omitempty"`
+		WorkloadType *string `json:"workload_type,omitempty"`
+	} `json:"targets,omitempty"`
+	TenantId  *string `json:"tenant_id,omitempty"`
+	Threshold *struct {
+		Amount     *int    `json:"amount,omitempty"`
+		Percentage *uint16 `json:"percentage,omitempty"`
+	} `json:"threshold,omitempty"`
+}
+
+// AlertRuleLevel defines model for AlertRule.Level.
+type AlertRuleLevel string
+
+// AlertRulePeriodGranularity defines model for AlertRule.Period.Granularity.
+type AlertRulePeriodGranularity string
+
+// AlertRuleGeneralInfo defines model for AlertRuleGeneralInfo.
+type AlertRuleGeneralInfo struct {
+	CreatedAt           time.Time          `json:"created_at"`
+	CreatedBy           string             `json:"created_by"`
+	Granularity         string             `json:"granularity"`
+	Id                  openapi_types.UUID `json:"id"`
+	Level               string             `json:"level"`
+	Name                string             `json:"name"`
+	Scope               string             `json:"scope"`
+	ThresholdAmount     *int               `json:"threshold_amount,omitempty"`
+	ThresholdPercentage *int               `json:"threshold_percentage,omitempty"`
+}
+
+// AlertSeverityLevel defines model for AlertSeverityLevel.
+type AlertSeverityLevel string
+
+// AlertSort Optional sort for the alerts query. If omitted, results are sorted by
+// created_at descending.
+type AlertSort struct {
+	By        *AlertSortBy        `json:"by,omitempty"`
+	Direction *AlertSortDirection `json:"direction,omitempty"`
+}
+
+// AlertSortBy defines model for AlertSort.By.
+type AlertSortBy string
+
+// AlertSortDirection defines model for AlertSort.Direction.
+type AlertSortDirection string
+
+// AlertStatus defines model for AlertStatus.
+type AlertStatus string
+
+// AlertType defines model for AlertType.
+type AlertType string
+
+// AlertsPagination defines model for AlertsPagination.
+type AlertsPagination struct {
+	// Next An opaque token to be used in the 'page_token' parameter to fetch the next page. Null if there is no next page.
+	Next     *string `json:"next"`
+	PageSize int     `json:"page_size"`
+
+	// Prev An opaque token to be used in the 'page_token' parameter to fetch the previous page. Null if there is no previous page.
+	Prev *string `json:"prev"`
+
+	// Total Total number of records matching filters/excluded_filters/time range, across all pages, independent of page_size/page_token.
+	Total int64 `json:"total"`
+}
+
+// AlertsSummary Total active alert counts by alert type.
+type AlertsSummary struct {
+	Active struct {
+		Cost       int `json:"cost"`
+		Resilience int `json:"resilience"`
+		Waste      int `json:"waste"`
+	} `json:"active"`
+}
 
 // AutomatedLogsContainer defines model for AutomatedLogsContainer.
 type AutomatedLogsContainer struct {
@@ -513,6 +826,11 @@ type InfraFitStandardRecommendations struct {
 
 // InfraFitStandardRecommendationsType defines model for InfraFitStandardRecommendations.Type.
 type InfraFitStandardRecommendationsType string
+
+// ListAlertsMeta defines model for ListAlertsMeta.
+type ListAlertsMeta struct {
+	Pagination AlertsPagination `json:"pagination"`
+}
 
 // MemPercentiles Requested or used memory percentiles for a node group/type, in MiB.
 type MemPercentiles struct {
@@ -1154,6 +1472,60 @@ type WorkloadResilienceLevel string
 // WorkloadAutomationStatus The automation status of the workload.
 type WorkloadAutomationStatus string
 
+// WorkloadAutomationStatusTooltip defines model for WorkloadAutomationStatusTooltip.
+type WorkloadAutomationStatusTooltip struct {
+	Subtitle string `json:"subtitle"`
+	Title    string `json:"title"`
+}
+
+// ListAlertsJSONBody defines parameters for ListAlerts.
+type ListAlertsJSONBody struct {
+	// ExcludedFilters A set of per-field filter values applied to the alerts query.
+	// Each field is an optional array of string values.
+	// - An empty or absent array means no filter is applied for that field.
+	// - Each field may hold at most 50 values.
+	// - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+	ExcludedFilters *AlertFilterSet `json:"excluded_filters,omitempty"`
+
+	// Filters A set of per-field filter values applied to the alerts query.
+	// Each field is an optional array of string values.
+	// - An empty or absent array means no filter is applied for that field.
+	// - Each field may hold at most 50 values.
+	// - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+	Filters *AlertFilterSet `json:"filters,omitempty"`
+
+	// PageSize Maximum number of items to return. Defaults to 100. Must be between 1 and 1000.
+	PageSize *int `json:"page_size,omitempty" validate:"omitempty,numeric,min=1,max=1000"`
+
+	// PageToken An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page.
+	PageToken *string `json:"page_token,omitempty" validate:"omitempty,base64url,min=1"`
+
+	// Sort Optional sort for the alerts query. If omitted, results are sorted by
+	// created_at descending.
+	Sort *AlertSort `json:"sort,omitempty"`
+}
+
+// ListAlertFacetsJSONBody defines parameters for ListAlertFacets.
+type ListAlertFacetsJSONBody struct {
+	// Excluded A set of per-field filter values applied to the alerts query.
+	// Each field is an optional array of string values.
+	// - An empty or absent array means no filter is applied for that field.
+	// - Each field may hold at most 50 values.
+	// - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+	Excluded *AlertFilterSet `json:"excluded,omitempty"`
+
+	// Search Optional per-field search terms: each narrows only its own field's
+	// option list, as a case-insensitive substring match.
+	Search *AlertFacetSearch `json:"search,omitempty"`
+
+	// Selected A set of per-field filter values applied to the alerts query.
+	// Each field is an optional array of string values.
+	// - An empty or absent array means no filter is applied for that field.
+	// - Each field may hold at most 50 values.
+	// - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+	Selected *AlertFilterSet `json:"selected,omitempty"`
+}
+
 // AutomationAuditLogsJSONBody defines parameters for AutomationAuditLogs.
 type AutomationAuditLogsJSONBody struct {
 	// After Cursor token from a previous response's pagination.next, used to fetch the next page.
@@ -1387,6 +1759,12 @@ type GetRealizedSavingsWorkloadSummaryJSONBody struct {
 	WorkloadId string             `json:"workloadId"`
 }
 
+// ListAlertsJSONRequestBody defines body for ListAlerts for application/json ContentType.
+type ListAlertsJSONRequestBody ListAlertsJSONBody
+
+// ListAlertFacetsJSONRequestBody defines body for ListAlertFacets for application/json ContentType.
+type ListAlertFacetsJSONRequestBody ListAlertFacetsJSONBody
+
 // AutomationAuditLogsJSONRequestBody defines body for AutomationAuditLogs for application/json ContentType.
 type AutomationAuditLogsJSONRequestBody AutomationAuditLogsJSONBody
 
@@ -1573,6 +1951,25 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 
 // The interface specification for the client above.
 type ClientInterface interface {
+	// ListAlertsWithBody request with any body
+	ListAlertsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ListAlerts(ctx context.Context, body ListAlertsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAlertFacetsWithBody request with any body
+	ListAlertFacetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ListAlertFacets(ctx context.Context, body ListAlertFacetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAllAlertRulesForTenant request
+	GetAllAlertRulesForTenant(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAlertRule request
+	GetAlertRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAlertsSummary request
+	GetAlertsSummary(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AutomationAuditLogsWithBody request with any body
 	AutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1642,6 +2039,90 @@ type ClientInterface interface {
 	GetRealizedSavingsWorkloadSummaryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	GetRealizedSavingsWorkloadSummary(ctx context.Context, body GetRealizedSavingsWorkloadSummaryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+func (c *Client) ListAlertsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAlertsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListAlerts(ctx context.Context, body ListAlertsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAlertsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListAlertFacetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAlertFacetsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListAlertFacets(ctx context.Context, body ListAlertFacetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAlertFacetsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAllAlertRulesForTenant(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAllAlertRulesForTenantRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAlertRule(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAlertRuleRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAlertsSummary(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAlertsSummaryRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 func (c *Client) AutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1954,6 +2435,174 @@ func (c *Client) GetRealizedSavingsWorkloadSummary(ctx context.Context, body Get
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewListAlertsRequest calls the generic ListAlerts builder with application/json body
+func NewListAlertsRequest(server string, body ListAlertsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewListAlertsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewListAlertsRequestWithBody generates requests for ListAlerts with any type of body
+func NewListAlertsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/alerts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListAlertFacetsRequest calls the generic ListAlertFacets builder with application/json body
+func NewListAlertFacetsRequest(server string, body ListAlertFacetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewListAlertFacetsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewListAlertFacetsRequestWithBody generates requests for ListAlertFacets with any type of body
+func NewListAlertFacetsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/alerts/facets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAllAlertRulesForTenantRequest generates requests for GetAllAlertRulesForTenant
+func NewGetAllAlertRulesForTenantRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/alerts/rules")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetAlertRuleRequest generates requests for GetAlertRule
+func NewGetAlertRuleRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/alerts/rules/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetAlertsSummaryRequest generates requests for GetAlertsSummary
+func NewGetAlertsSummaryRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/alerts/summary")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewAutomationAuditLogsRequest calls the generic AutomationAuditLogs builder with application/json body
@@ -3086,6 +3735,25 @@ func WithBaseURL(baseURL string) ClientOption {
 
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
+	// ListAlertsWithBodyWithResponse request with any body
+	ListAlertsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListAlertsResponse, error)
+
+	ListAlertsWithResponse(ctx context.Context, body ListAlertsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListAlertsResponse, error)
+
+	// ListAlertFacetsWithBodyWithResponse request with any body
+	ListAlertFacetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListAlertFacetsResponse, error)
+
+	ListAlertFacetsWithResponse(ctx context.Context, body ListAlertFacetsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListAlertFacetsResponse, error)
+
+	// GetAllAlertRulesForTenantWithResponse request
+	GetAllAlertRulesForTenantWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAllAlertRulesForTenantResponse, error)
+
+	// GetAlertRuleWithResponse request
+	GetAlertRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAlertRuleResponse, error)
+
+	// GetAlertsSummaryWithResponse request
+	GetAlertsSummaryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAlertsSummaryResponse, error)
+
 	// AutomationAuditLogsWithBodyWithResponse request with any body
 	AutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AutomationAuditLogsResponse, error)
 
@@ -3155,6 +3823,133 @@ type ClientWithResponsesInterface interface {
 	GetRealizedSavingsWorkloadSummaryWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetRealizedSavingsWorkloadSummaryResponse, error)
 
 	GetRealizedSavingsWorkloadSummaryWithResponse(ctx context.Context, body GetRealizedSavingsWorkloadSummaryJSONRequestBody, reqEditors ...RequestEditorFn) (*GetRealizedSavingsWorkloadSummaryResponse, error)
+}
+
+type ListAlertsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data []Alert        `json:"data"`
+		Meta ListAlertsMeta `json:"meta"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAlertsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAlertsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListAlertFacetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Data Per-field facet option lists: the distinct values available for each
+		// filterable field under the current selection. Sorted ascending; empty
+		// lists marshal as []. cluster_uid holds UIDs (resolve to names via the
+		// clusters list). acknowledged is not faceted — a bool's two options are
+		// static.
+		Data AlertFacets `json:"data"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAlertFacetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAlertFacetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAllAlertRulesForTenantResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data []AlertRuleGeneralInfo `json:"data"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAllAlertRulesForTenantResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAllAlertRulesForTenantResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAlertRuleResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data AlertRule `json:"data"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAlertRuleResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAlertRuleResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAlertsSummaryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Data Total active alert counts by alert type.
+		Data AlertsSummary `json:"data"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAlertsSummaryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAlertsSummaryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
 }
 
 type AutomationAuditLogsResponse struct {
@@ -3647,6 +4442,67 @@ func (r GetRealizedSavingsWorkloadSummaryResponse) StatusCode() int {
 	return 0
 }
 
+// ListAlertsWithBodyWithResponse request with arbitrary body returning *ListAlertsResponse
+func (c *ClientWithResponses) ListAlertsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListAlertsResponse, error) {
+	rsp, err := c.ListAlertsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAlertsResponse(rsp)
+}
+
+func (c *ClientWithResponses) ListAlertsWithResponse(ctx context.Context, body ListAlertsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListAlertsResponse, error) {
+	rsp, err := c.ListAlerts(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAlertsResponse(rsp)
+}
+
+// ListAlertFacetsWithBodyWithResponse request with arbitrary body returning *ListAlertFacetsResponse
+func (c *ClientWithResponses) ListAlertFacetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListAlertFacetsResponse, error) {
+	rsp, err := c.ListAlertFacetsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAlertFacetsResponse(rsp)
+}
+
+func (c *ClientWithResponses) ListAlertFacetsWithResponse(ctx context.Context, body ListAlertFacetsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListAlertFacetsResponse, error) {
+	rsp, err := c.ListAlertFacets(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAlertFacetsResponse(rsp)
+}
+
+// GetAllAlertRulesForTenantWithResponse request returning *GetAllAlertRulesForTenantResponse
+func (c *ClientWithResponses) GetAllAlertRulesForTenantWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAllAlertRulesForTenantResponse, error) {
+	rsp, err := c.GetAllAlertRulesForTenant(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAllAlertRulesForTenantResponse(rsp)
+}
+
+// GetAlertRuleWithResponse request returning *GetAlertRuleResponse
+func (c *ClientWithResponses) GetAlertRuleWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetAlertRuleResponse, error) {
+	rsp, err := c.GetAlertRule(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAlertRuleResponse(rsp)
+}
+
+// GetAlertsSummaryWithResponse request returning *GetAlertsSummaryResponse
+func (c *ClientWithResponses) GetAlertsSummaryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAlertsSummaryResponse, error) {
+	rsp, err := c.GetAlertsSummary(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAlertsSummaryResponse(rsp)
+}
+
 // AutomationAuditLogsWithBodyWithResponse request with arbitrary body returning *AutomationAuditLogsResponse
 func (c *ClientWithResponses) AutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AutomationAuditLogsResponse, error) {
 	rsp, err := c.AutomationAuditLogsWithBody(ctx, contentType, body, reqEditors...)
@@ -3871,6 +4727,153 @@ func (c *ClientWithResponses) GetRealizedSavingsWorkloadSummaryWithResponse(ctx 
 		return nil, err
 	}
 	return ParseGetRealizedSavingsWorkloadSummaryResponse(rsp)
+}
+
+// ParseListAlertsResponse parses an HTTP response from a ListAlertsWithResponse call
+func ParseListAlertsResponse(rsp *http.Response) (*ListAlertsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAlertsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []Alert        `json:"data"`
+			Meta ListAlertsMeta `json:"meta"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAlertFacetsResponse parses an HTTP response from a ListAlertFacetsWithResponse call
+func ParseListAlertFacetsResponse(rsp *http.Response) (*ListAlertFacetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAlertFacetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Data Per-field facet option lists: the distinct values available for each
+			// filterable field under the current selection. Sorted ascending; empty
+			// lists marshal as []. cluster_uid holds UIDs (resolve to names via the
+			// clusters list). acknowledged is not faceted — a bool's two options are
+			// static.
+			Data AlertFacets `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAllAlertRulesForTenantResponse parses an HTTP response from a GetAllAlertRulesForTenantWithResponse call
+func ParseGetAllAlertRulesForTenantResponse(rsp *http.Response) (*GetAllAlertRulesForTenantResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAllAlertRulesForTenantResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []AlertRuleGeneralInfo `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAlertRuleResponse parses an HTTP response from a GetAlertRuleWithResponse call
+func ParseGetAlertRuleResponse(rsp *http.Response) (*GetAlertRuleResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAlertRuleResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data AlertRule `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAlertsSummaryResponse parses an HTTP response from a GetAlertsSummaryWithResponse call
+func ParseGetAlertsSummaryResponse(rsp *http.Response) (*GetAlertsSummaryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAlertsSummaryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Data Total active alert counts by alert type.
+			Data AlertsSummary `json:"data"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseAutomationAuditLogsResponse parses an HTTP response from a AutomationAuditLogsWithResponse call

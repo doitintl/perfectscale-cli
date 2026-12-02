@@ -1023,6 +1023,176 @@ paths:
       security:
         - auth: []
 
+  /alerts:
+    post:
+      operationId: ListAlerts
+      summary: "List alerts with cursor pagination"
+      description: |
+        Cursor-paginated, server-side filtered and sorted alerts. An empty or
+        absent request body uses all defaults (created_at desc, page_size
+        100). Resilience alerts are cut off at last_seen within the past 30
+        days; cost/waste alerts are unbounded.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                filters:
+                  $ref: "#/components/schemas/AlertFilterSet"
+                excluded_filters:
+                  $ref: "#/components/schemas/AlertFilterSet"
+                sort:
+                  $ref: "#/components/schemas/AlertSort"
+                page_size:
+                  type: integer
+                  default: 100
+                  minimum: 1
+                  maximum: 1000
+                  description: "Maximum number of items to return. Defaults to 100. Must be between 1 and 1000."
+                  x-oapi-codegen-extra-tags:
+                    validate: "omitempty,numeric,min=1,max=1000"
+                page_token:
+                  type: string
+                  description: "An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page."
+                  x-oapi-codegen-extra-tags:
+                    validate: "omitempty,base64url,min=1"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Alert"
+                  meta:
+                    $ref: "#/components/schemas/ListAlertsMeta"
+                required: [ data, meta ]
+        "400":
+          description: Malformed body, invalid filter or invalid page token
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal server error
+  /alerts/summary:
+    get:
+      operationId: GetAlertsSummary
+      summary: "Total active alert counts by alert type"
+      description: |
+        Active alert counts by alert type: resilience alerts seen within the
+        past 3 days, cost/waste alerts whose active window has not expired.
+        Applies the same active-cluster filter as ListAlerts.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AlertsSummary"
+                required: [ data ]
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal server error
+  /alerts/facets:
+    post:
+      operationId: ListAlertFacets
+      summary: "Facet option lists for the alerts filter panel"
+      description: |
+        Returns, for every filterable field, the distinct values available
+        under the current selection (cascading facets: a field's own selection
+        never narrows its own list). An empty or absent request body uses all
+        defaults (no filters).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                selected:
+                  $ref: "#/components/schemas/AlertFilterSet"
+                excluded:
+                  $ref: "#/components/schemas/AlertFilterSet"
+                search:
+                  $ref: "#/components/schemas/AlertFacetSearch"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AlertFacets"
+                required: [ data ]
+        "400":
+          description: Malformed body, invalid filter or invalid page token
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal server error
+  /alerts/rules:
+    get:
+      operationId: GetAllAlertRulesForTenant
+      summary: Retrieve all alerts
+      responses:
+        "200":
+          description: A list of alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AlertRuleGeneralInfo"
+                required: [ data ]
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal server error
+
+  /alerts/rules/{id}:
+    get:
+      operationId: GetAlertRule
+      summary: Retrieve a single alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid # Assuming `id` is a UUID
+          description: The ID of the alert to retrieve
+      responses:
+        "200":
+          description: Details of a single alert
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AlertRule"
+                required: [ data ]
+        "401":
+          description: Missing or invalid token
+        "404":
+          description: Alert rule not found
+        "500":
+          description: Internal server error
+
 components:
   securitySchemes:
     auth:
@@ -2710,3 +2880,670 @@ components:
         memoryGbHoursSaved:
           $ref: "#/components/schemas/RealizedSavingsHours"
       required: [totalCost, baselineCost, realizedSavings, realizedSavingsPct, cpuCoreHoursSaved, memoryGbHoursSaved]
+
+    AlertStatus:
+      type: string
+      enum:
+        - active
+        - inactive
+        - resolved
+    AlertSeverityLevel:
+      type: string
+      enum:
+        - high
+        - medium
+        - low
+    AlertNotifyStatus:
+      type: string
+      enum:
+        - success
+        - failure
+        - warning
+    AlertRoutedStatus:
+      type: string
+      enum:
+        - success
+        - failure
+        - fallback
+    AlertRoutedChannel:
+      type: object
+      properties:
+        id:
+          x-go-type: uuid.UUID
+          x-go-type-import:
+            path: github.com/google/uuid
+        sent_at:
+          type: string
+          format: date-time
+        channel_name:
+          type: string
+        status:
+          $ref: "#/components/schemas/AlertRoutedStatus"
+      required:
+        - id
+        - sent_at
+        - channel_name
+        - status
+    AlertType:
+      type: string
+      enum:
+        - resilience
+        - cost
+        - waste
+    Alert:
+      type: object
+      properties:
+        id:
+          x-go-type: uuid.UUID
+          x-go-type-import:
+            path: github.com/google/uuid
+        tenant_id:
+          type: string
+        cluster_uid:
+          type: string
+        workload_id:
+          type: string
+        workload_name:
+          type: string
+        workload_type:
+          type: string
+        container_id:
+          type: string
+        namespace:
+          type: string
+        status:
+          $ref: "#/components/schemas/AlertStatus"
+        alert_type:
+          $ref: "#/components/schemas/AlertType"
+        acknowledge:
+          $ref: "#/components/schemas/Acknowledge"
+        indicator:
+          nullable: true
+          type: string
+        alert_config:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+        last_seen:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        workload_automation_status_v2:
+          type: string
+        workload_automation_status_tooltip:
+          $ref: "#/components/schemas/WorkloadAutomationStatusTooltip"
+        notify_status:
+          $ref: "#/components/schemas/AlertNotifyStatus"
+        routed_channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRoutedChannel"
+        alert_severity_level:
+          $ref: "#/components/schemas/AlertSeverityLevel"
+      required:
+        - id
+        - tenant_id
+        - cluster_uid
+        - workload_id
+        - workload_name
+        - workload_type
+        - container_id
+        - namespace
+        - status
+        - alert_type
+        - indicator
+        - alert_config
+        - metadata
+        - last_seen
+        - created_at
+        - updated_at
+        - acknowledge
+        - notify_status
+        - routed_channels
+        - alert_severity_level
+        - workload_automation_status_v2
+    AlertFilterSet:
+      type: object
+      description: |
+        A set of per-field filter values applied to the alerts query.
+        Each field is an optional array of string values.
+        - An empty or absent array means no filter is applied for that field.
+        - Each field may hold at most 50 values.
+        - A field must not appear in both filters and excluded_filters on the same request (400 if it does).
+      properties:
+        alert_severity_level:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        status:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        indicator:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        name:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          description: "Budget alert name (metadata.name)."
+          x-go-type-skip-optional-pointer: true
+        namespace:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        workload_name:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        workload_type:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        container_id:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        cluster_uid:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        acknowledged_by:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          description: "Acknowledge.user_name."
+          x-go-type-skip-optional-pointer: true
+        alert_type:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        granularity:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          description: "Budget alert period granularity (metadata.period.granularity)."
+          x-go-type-skip-optional-pointer: true
+        level:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          description: "Budget alert target level (metadata.level)."
+          x-go-type-skip-optional-pointer: true
+        label:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          description: "Matches if the label key exists in either metadata.targets[...].labels_include or labels_exclude."
+          x-go-type-skip-optional-pointer: true
+        workload_automation_status_v2:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+        channel_name:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+          x-go-type-skip-optional-pointer: true
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=50"
+        acknowledged:
+          type: boolean
+          description: |
+            True: only alerts with at least one acknowledgement.
+            False: only alerts with no acknowledgement.
+            Absent: no filter on acknowledgement state.
+
+    AlertFacets:
+      type: object
+      description: |
+        Per-field facet option lists: the distinct values available for each
+        filterable field under the current selection. Sorted ascending; empty
+        lists marshal as []. cluster_uid holds UIDs (resolve to names via the
+        clusters list). acknowledged is not faceted — a bool's two options are
+        static.
+      properties:
+        alert_severity_level:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        status:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        indicator:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        name:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        namespace:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        workload_name:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        workload_type:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        container_id:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        cluster_uid:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        acknowledged_by:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        alert_type:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        granularity:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        level:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        label:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        workload_automation_status_v2:
+          type: array
+          items:
+            type: string
+          x-go-type-skip-optional-pointer: true
+        channel_name:
+          type: array
+          items:
+            type: string
+          description: "Non-cascading: all tenant channel names, from psc-integrations."
+          x-go-type-skip-optional-pointer: true
+      required:
+        - alert_severity_level
+        - status
+        - indicator
+        - name
+        - namespace
+        - workload_name
+        - workload_type
+        - container_id
+        - cluster_uid
+        - acknowledged_by
+        - alert_type
+        - granularity
+        - level
+        - label
+        - workload_automation_status_v2
+        - channel_name
+
+    AlertsSummary:
+      type: object
+      description: "Total active alert counts by alert type."
+      properties:
+        active:
+          type: object
+          properties:
+            resilience:
+              type: integer
+            cost:
+              type: integer
+            waste:
+              type: integer
+          required:
+            - resilience
+            - cost
+            - waste
+      required:
+        - active
+
+    AlertFacetSearch:
+      type: object
+      description: |
+        Optional per-field search terms: each narrows only its own field's
+        option list, as a case-insensitive substring match.
+      properties:
+        alert_severity_level:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        status:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        indicator:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        name:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        namespace:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        workload_name:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        workload_type:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        container_id:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        cluster_uid:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        acknowledged_by:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        alert_type:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        granularity:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        level:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        label:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        workload_automation_status_v2:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+        channel_name:
+          type: string
+          maxLength: 200
+          x-oapi-codegen-extra-tags:
+            validate: "omitempty,max=200"
+
+    AlertSort:
+      type: object
+      description: |
+        Optional sort for the alerts query. If omitted, results are sorted by
+        created_at descending.
+      properties:
+        by:
+          type: string
+          enum:
+            - alert_severity_level
+            - status
+            - indicator
+            - name
+            - namespace
+            - workload_name
+            - container_id
+            - cluster_uid
+            - cluster_name
+            - workload_type
+            - created_at
+            - last_seen
+            - acknowledged_by
+            - alert_type
+            - granularity
+            - level
+            - current_value
+            - threshold
+        direction:
+          type: string
+          enum: [ asc, desc ]
+          default: desc
+
+    AlertsPagination:
+      type: object
+      properties:
+        next:
+          type: string
+          nullable: true
+          description: "An opaque token to be used in the 'page_token' parameter to fetch the next page. Null if there is no next page."
+        prev:
+          type: string
+          nullable: true
+          description: "An opaque token to be used in the 'page_token' parameter to fetch the previous page. Null if there is no previous page."
+        page_size:
+          type: integer
+        total:
+          type: integer
+          format: int64
+          description: "Total number of records matching filters/excluded_filters/time range, across all pages, independent of page_size/page_token."
+      required:
+        - next
+        - prev
+        - page_size
+        - total
+
+    ListAlertsMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: "#/components/schemas/AlertsPagination"
+      required:
+        - pagination
+
+    WorkloadAutomationStatusTooltip:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+      required: [ title, subtitle ]
+    AlertRuleGeneralInfo:
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        level:
+          type: string
+        scope:
+          type: string
+        granularity:
+          type: string
+        threshold_amount:
+          type: integer
+          format: float
+        threshold_percentage:
+          type: integer
+          # format: float32
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+      required: [ id, name, level, scope, granularity, created_at, created_by ]
+    AlertRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenant_id:
+          type: string
+        correlation_id:
+          type: string
+        name:
+          type: string
+        level:
+          type: string
+          enum: [ "workload","namespace","cluster", "organization"]
+        is_active:
+          type: boolean
+          default: true
+        scope:
+            $ref: "#/components/schemas/AlertType"
+        targets:
+          type: array
+          items:
+            type: object
+            properties:
+              cluster_uid:
+                type: string
+              namespace:
+                type: string
+              workload_name:
+                type: string
+              workload_type:
+                type: string
+              labels:
+                type: object
+                properties:
+                  include:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                  exclude:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                required: [ include, exclude ]
+        period:
+          type: object
+          properties:
+            granularity:
+              type: string
+              enum: [ "hour", "day", "week", "month" ]
+            start:
+              type: string
+              format: date-time
+            last_day_of_the_month:
+              type: boolean
+          required: [ granularity ]
+        threshold:
+          type: object
+          properties:
+            percentage:
+              type: integer
+              format: uint16
+            amount:
+              type: integer
+              format: float64
+        notifications:
+          type: object
+          properties:
+            profiles:
+              type: array
+              items:
+                type: string
+            profiles_with_id:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                required: [ id, name ]
+        created_by:
+          type: string
+      required:
+        - name
+        - scope
+        - level
+        - period
+    Acknowledge:
+      type: object
+      properties:
+        user_id:
+          type: string
+        user_name:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - user_id
+        - user_name
+        - updated_at

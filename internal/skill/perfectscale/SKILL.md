@@ -15,6 +15,7 @@ Teaches you to use `pscli`, a Go CLI wrapping Perfectscale's public API. It's th
 - inspect InfraFit node groups — utilization, cost, node-type recommendations (standard or Karpenter)
 - find unevictable pods blocking autoscaler scale-down, why, and what they cost
 - review automation audit logs (eviction, in-place resize, cleanup)
+- list and filter alerts (resilience, cost, waste), see active alert counts, and inspect alert rules
 - report realized savings: $ automation already saved, for the tenant or per cluster, namespace or workload, over a date range
 - check cluster carbon emission
 - open the matching Perfectscale web UI page for a cluster, workload, node group, alerts view, or automation audit log
@@ -48,7 +49,7 @@ Always pick output for the consumer:
 - `-o json` — single pretty-printed document. Use for `show`/`summary`/`get`/single-record reads.
 - `-o jsonl` — one compact JSON object per line. **Use for any list/group-by/export output you need to parse** — far easier with `jq -c`/`jq -s` than table output.
 
-**`-o jsonl` drops the pagination cursor** on cursor-paginated commands (`nodegroups list`, `unevictable list`/`report`, `automation audit-logs`, `realized-savings clusters`/`namespaces`/`workloads`) — it only prints the current page, no signal more pages exist (`-o json` has a `pagination` object with `next`; `-o table` prints a footer hint; `-o jsonl` has neither). Default to pairing `-o jsonl` with `--all` on these commands. Use `-o json` instead only if paging manually via `--page-token`.
+**`-o jsonl` drops the pagination cursor** on cursor-paginated commands (`nodegroups list`, `unevictable list`/`report`, `automation audit-logs`, `alerts list`, `realized-savings clusters`/`namespaces`/`workloads`) — it only prints the current page, no signal more pages exist (`-o json` has a `pagination` object with `next`; `-o table` prints a footer hint; `-o jsonl` has neither). Default to pairing `-o jsonl` with `--all` on these commands. Use `-o json` instead only if paging manually via `--page-token`.
 
 `workloads list --view all` auto-promotes to `jsonl` unless `-o` is explicit.
 
@@ -98,6 +99,15 @@ pscli workloads muted  -c <cluster> -s expires -r asc
 pscli automation audit-logs --since 24h --all -o jsonl
 pscli automation audit-logs -c prod-a -c prod-b -n kube-system --all -o jsonl
 pscli automation audit-logs --execution inplace-resize --all -o jsonl
+
+# Alerts (read-only; filters/sort/pagination are server-side; summary counts active alerts only)
+pscli alerts summary -o json
+pscli alerts list --status active --severity high --all -o jsonl
+pscli alerts list -c <cluster> -n <namespace> --alert-type resilience --unacknowledged --all -o jsonl
+pscli alerts list -s last_seen -r desc --page-size 50 -o json
+pscli alerts facets -c <cluster> -o json
+pscli alerts rules list -o json
+pscli alerts rules show <rule-id> -o json
 
 # Realized savings (automated only; --from inclusive, --to exclusive, YYYY-MM-DD, max 13 months back)
 pscli realized-savings summary --from 2026-10-01 --to 2026-11-01 -o json

@@ -16,6 +16,7 @@ func New(version string) *ucli.App {
 		nodegroupsCommand(),
 		unevictableCommand(),
 		automationCommand(),
+		alertsCommand(),
 		realizedSavingsCommand(),
 		openCommand(),
 		updateCommand(),
@@ -40,6 +41,7 @@ Available commands:
   nodegroups list|get
   unevictable list|report|show|muted
   automation audit-logs
+  alerts list|summary|facets|rules list|rules show
   realized-savings summary|clusters|namespaces|workloads
   open cluster|workload|nodegroup|alerts|automation
   update
