@@ -2,6 +2,12 @@ package config
 
 import "testing"
 
+func TestUserAgent(t *testing.T) {
+	if got := UserAgent("v1.2.3"); got != "pscli/v1.2.3" {
+		t.Fatalf("UserAgent() = %q, want pscli/v1.2.3", got)
+	}
+}
+
 func TestOutputModeFromArgs(t *testing.T) {
 	tests := []struct {
 		name string

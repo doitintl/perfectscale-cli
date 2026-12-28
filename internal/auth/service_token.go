@@ -24,7 +24,7 @@ type OAuthTokenResponse struct {
 	ExpiresIn    int    `json:"expires_in"`
 }
 
-func ExchangeServiceToken(ctx context.Context, publicAPIBaseURL string, clientID string, clientSecret string) (*OAuthTokenResponse, error) {
+func ExchangeServiceToken(ctx context.Context, publicAPIBaseURL string, clientID string, clientSecret string, userAgent string) (*OAuthTokenResponse, error) {
 	payload := map[string]string{
 		"client_id":     clientID,
 		"client_secret": clientSecret,
@@ -40,6 +40,7 @@ func ExchangeServiceToken(ctx context.Context, publicAPIBaseURL string, clientID
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", userAgent)
 
 	client := &http.Client{Timeout: 30 * time.Second}
 	res, err := client.Do(req)

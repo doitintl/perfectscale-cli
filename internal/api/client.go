@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/perfectscale/poc-cli/internal/clierr"
+	"github.com/perfectscale/poc-cli/internal/config"
 	"github.com/perfectscale/poc-cli/internal/publicapi"
 )
 
@@ -49,7 +50,7 @@ func NewClient(version string) *Client {
 			Timeout:   30 * time.Second,
 			Transport: newRetryTransport(http.DefaultTransport),
 		},
-		userAgent: "pscli/" + version,
+		userAgent: config.UserAgent(version),
 	}
 }
 

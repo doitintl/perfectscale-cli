@@ -10,11 +10,12 @@ import (
 )
 
 type Manager struct {
-	store *profile.Store
+	store     *profile.Store
+	userAgent string
 }
 
-func NewManager(store *profile.Store) *Manager {
-	return &Manager{store: store}
+func NewManager(store *profile.Store, userAgent string) *Manager {
+	return &Manager{store: store, userAgent: userAgent}
 }
 
 func (m *Manager) Load(name string) (*profile.Data, error) {
@@ -27,6 +28,12 @@ func (m *Manager) Save(data *profile.Data) error {
 
 func (m *Manager) Delete(name string) error {
 	return m.store.Delete(name)
+}
+
+// ExchangeServiceToken exchanges service-token credentials for an access token,
+// identifying the CLI through the manager's User-Agent.
+func (m *Manager) ExchangeServiceToken(ctx context.Context, publicAPIBaseURL string, clientID string, clientSecret string) (*OAuthTokenResponse, error) {
+	return ExchangeServiceToken(ctx, publicAPIBaseURL, clientID, clientSecret, m.userAgent)
 }
 
 func (m *Manager) EnsureAccessToken(ctx context.Context, data *profile.Data) (string, error) {
@@ -44,7 +51,7 @@ func (m *Manager) EnsureAccessToken(ctx context.Context, data *profile.Data) (st
 		return "", fmt.Errorf("profile %q is missing service token credentials; run `%s auth login` again", data.Name, config.BinaryName)
 	}
 
-	tokens, err := ExchangeServiceToken(ctx, data.PublicAPIURL, data.ClientID, data.ClientSecret)
+	tokens, err := m.ExchangeServiceToken(ctx, data.PublicAPIURL, data.ClientID, data.ClientSecret)
 	if err != nil {
 		return "", fmt.Errorf("refresh service token: %w", err)
 	}

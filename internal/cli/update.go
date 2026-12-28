@@ -156,7 +156,7 @@ func fetchLatestVersion(url, currentVersion string) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "pscli/"+currentVersion)
+	req.Header.Set("User-Agent", config.UserAgent(currentVersion))
 
 	resp, err := client.Do(req)
 	if err != nil {
