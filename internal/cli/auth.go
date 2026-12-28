@@ -164,7 +164,7 @@ func loginWithServiceToken(ctx context.Context, rt *Runtime, clientID string, cl
 		return clierr.Usage("both client id and client secret are required")
 	}
 
-	tokens, err := auth.ExchangeServiceToken(ctx, rt.Config.PublicAPIURL, clientID, clientSecret)
+	tokens, err := rt.Auth.ExchangeServiceToken(ctx, rt.Config.PublicAPIURL, clientID, clientSecret)
 	if err != nil {
 		return err
 	}

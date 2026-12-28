@@ -21,6 +21,9 @@ func TestExchangeServiceToken(t *testing.T) {
 			if got := r.Header.Get("Content-Type"); got != "application/json" {
 				t.Fatalf("content-type = %q, want application/json", got)
 			}
+			if got := r.Header.Get("User-Agent"); got != "pscli/v1.2.3" {
+				t.Fatalf("user-agent = %q, want pscli/v1.2.3", got)
+			}
 
 			body, err := io.ReadAll(r.Body)
 			if err != nil {
@@ -39,7 +42,7 @@ func TestExchangeServiceToken(t *testing.T) {
 		}))
 		defer server.Close()
 
-		tokens, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret")
+		tokens, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret", "pscli/v1.2.3")
 		if err != nil {
 			t.Fatalf("ExchangeServiceToken() error = %v", err)
 		}
@@ -58,7 +61,7 @@ func TestExchangeServiceToken(t *testing.T) {
 		}))
 		defer server.Close()
 
-		tokens, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret")
+		tokens, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret", "pscli/v1.2.3")
 		if err != nil {
 			t.Fatalf("ExchangeServiceToken() error = %v", err)
 		}
@@ -76,7 +79,7 @@ func TestExchangeServiceToken(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret")
+		_, err := ExchangeServiceToken(context.Background(), server.URL+"/public/v1", "client-id", "client-secret", "pscli/v1.2.3")
 		if err == nil {
 			t.Fatal("ExchangeServiceToken() error = nil, want non-nil")
 		}

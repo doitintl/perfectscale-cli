@@ -66,7 +66,7 @@ func NewRuntime(c *ucli.Context) (*Runtime, error) {
 	return &Runtime{
 		Config: settings,
 		Store:  store,
-		Auth:   auth.NewManager(store),
+		Auth:   auth.NewManager(store, config.UserAgent(ver)),
 		API:    client,
 		Writer: c.App.Writer,
 	}, nil

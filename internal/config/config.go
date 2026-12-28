@@ -30,6 +30,12 @@ type Settings struct {
 	PublicAPIURL string
 }
 
+// UserAgent returns the User-Agent value that identifies this CLI on every
+// outgoing HTTP request.
+func UserAgent(version string) string {
+	return BinaryName + "/" + version
+}
+
 func NormalizeOutput(value string) (string, error) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "table", "":
