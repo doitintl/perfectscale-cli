@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/perfectscale/poc-cli/internal/auth"
 	"github.com/perfectscale/poc-cli/internal/config"
@@ -45,5 +46,39 @@ func TestLoginWithServiceTokenSendsUserAgent(t *testing.T) {
 	}
 	if saved.AccessToken != "token-123" {
 		t.Fatalf("saved AccessToken = %q, want token-123", saved.AccessToken)
+	}
+}
+
+func TestExpiredTokenRefreshSendsAppVersionUserAgent(t *testing.T) {
+	userAgents := map[string]string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		userAgents[r.URL.Path] = r.Header.Get("User-Agent")
+		if r.URL.Path == "/public/v1/auth/public_auth" {
+			_, _ = w.Write([]byte(`{"data":{"access_token":"new-token","expires_in":3600}}`))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	defer server.Close()
+
+	_, err := runCLI(t, &profile.Data{
+		SchemaVersion: 1,
+		Name:          "default",
+		AuthMode:      profile.AuthModeServiceToken,
+		PublicAPIURL:  server.URL + "/public/v1",
+		AccessToken:   "expired-token",
+		ExpiresAt:     time.Now().UTC().Add(-5 * time.Minute),
+		ClientID:      "client-id",
+		ClientSecret:  "client-secret",
+	}, "clusters", "list", "--public-api-url", server.URL+"/public/v1")
+	if err != nil {
+		t.Fatalf("clusters list error = %v", err)
+	}
+
+	for _, path := range []string{"/public/v1/auth/public_auth", "/public/v1/clusters"} {
+		if got := userAgents[path]; got != "pscli/test" {
+			t.Fatalf("user-agent for %s = %q, want pscli/test", path, got)
+		}
 	}
 }
