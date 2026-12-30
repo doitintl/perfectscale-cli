@@ -52,6 +52,9 @@ Supported command groups:
   - `muted`
 - `automation`
   - `audit-logs`
+  - `hpa-audit-logs`
+  - `karpenter-audit-logs`
+  - `binpacking-audit-logs`
 - `realized-savings`
   - `summary`
   - `clusters`
@@ -126,6 +129,9 @@ Important current limitations:
 - namespace, name, type, min-cost, and min-waste filters are client-side
 - namespaces are derived from workloads
 - unevictable pod data comes from a pre-computed snapshot; `snapshot_time` in the response indicates freshness
+- HPA, Karpenter and bin packing audit logs are also limited to the last 30 days; they
+  use the single `page_token` cursor, and all their filters (`cluster_uids`, plus
+  `namespaces` for HPA or `node_groups` for the other two) are server-side
 - realized savings go back at most 13 months, count automated savings only, and
   ranges older than 6 months must be whole calendar months (the API answers 422
   `partial_month_range` with the range to send)

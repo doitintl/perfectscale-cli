@@ -19,7 +19,7 @@ func automationCommand() *ucli.Command {
 		Subcommands: []*ucli.Command{
 			{
 				Name:  "audit-logs",
-				Usage: "List automation audit log entries (cursor-paginated, last 30 days)",
+				Usage: "List pod automation audit log entries (cursor-paginated, last 30 days)",
 				Description: withCommandName(`Examples:
   {{cmd}} automation audit-logs
   {{cmd}} automation audit-logs -c prod-a -c prod-b
@@ -94,6 +94,9 @@ Output schema:
 				},
 				Action: runAutomationAuditLogs,
 			},
+			hpaAuditLogsCommand(),
+			karpenterAuditLogsCommand(),
+			binpackingAuditLogsCommand(),
 		},
 	}
 }
@@ -178,30 +181,11 @@ func runAutomationAuditLogs(c *ucli.Context) error {
 func buildAutomationAuditLogsInput(c *ucli.Context) (api.AutomationAuditLogsInput, error) {
 	input := api.AutomationAuditLogsInput{}
 
-	if v := strings.TrimSpace(c.String("from")); v != "" {
-		t, err := time.Parse(time.RFC3339, v)
-		if err != nil {
-			return input, clierr.Usage("--from must be RFC3339 (e.g. 2026-04-01T00:00:00Z): %v", err)
-		}
-		t = t.UTC()
-		input.From = &t
-	} else if since := strings.TrimSpace(c.String("since")); since != "" {
-		dur, err := parseRelativeDuration(since)
-		if err != nil {
-			return input, clierr.Usage("--since: %v", err)
-		}
-		t := time.Now().UTC().Add(-dur)
-		input.From = &t
+	from, to, err := parseAuditTimeRange(c)
+	if err != nil {
+		return input, err
 	}
-
-	if v := strings.TrimSpace(c.String("to")); v != "" {
-		t, err := time.Parse(time.RFC3339, v)
-		if err != nil {
-			return input, clierr.Usage("--to must be RFC3339 (e.g. 2026-04-15T00:00:00Z): %v", err)
-		}
-		t = t.UTC()
-		input.To = &t
-	}
+	input.From, input.To = from, to
 
 	if pageSize := c.Int("page-size"); pageSize > 0 {
 		if pageSize > 5000 {
@@ -231,6 +215,36 @@ func buildAutomationAuditLogsInput(c *ucli.Context) (api.AutomationAuditLogsInpu
 	}
 
 	return input, nil
+}
+
+// parseAuditTimeRange reads --from/--to/--since, shared by every audit log command. A nil bound is left to the server default.
+func parseAuditTimeRange(c *ucli.Context) (from, to *time.Time, err error) {
+	if v := strings.TrimSpace(c.String("from")); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			return nil, nil, clierr.Usage("--from must be RFC3339 (e.g. 2026-04-01T00:00:00Z): %v", err)
+		}
+		t = t.UTC()
+		from = &t
+	} else if since := strings.TrimSpace(c.String("since")); since != "" {
+		dur, err := parseRelativeDuration(since)
+		if err != nil {
+			return nil, nil, clierr.Usage("--since: %v", err)
+		}
+		t := time.Now().UTC().Add(-dur)
+		from = &t
+	}
+
+	if v := strings.TrimSpace(c.String("to")); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			return nil, nil, clierr.Usage("--to must be RFC3339 (e.g. 2026-04-15T00:00:00Z): %v", err)
+		}
+		t = t.UTC()
+		to = &t
+	}
+
+	return from, to, nil
 }
 
 // parseRelativeDuration extends time.ParseDuration with the convenient "Nd"

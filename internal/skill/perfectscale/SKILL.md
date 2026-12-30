@@ -14,7 +14,7 @@ Teaches you to use `pscli`, a Go CLI wrapping Perfectscale's public API. It's th
 - export workload data as CSV or JSONL
 - inspect InfraFit node groups — utilization, cost, node-type recommendations (standard or Karpenter)
 - find unevictable pods blocking autoscaler scale-down, why, and what they cost
-- review automation audit logs (eviction, in-place resize, cleanup)
+- review automation audit logs: pod (eviction, in-place resize, cleanup), HPA, Karpenter, and bin packing (node drains)
 - list and filter alerts (resilience, cost, waste), see active alert counts, and inspect alert rules
 - report realized savings: $ automation already saved, for the tenant or per cluster, namespace or workload, over a date range
 - check cluster carbon emission
@@ -49,7 +49,7 @@ Always pick output for the consumer:
 - `-o json` — single pretty-printed document. Use for `show`/`summary`/`get`/single-record reads.
 - `-o jsonl` — one compact JSON object per line. **Use for any list/group-by/export output you need to parse** — far easier with `jq -c`/`jq -s` than table output.
 
-**`-o jsonl` drops the pagination cursor** on cursor-paginated commands (`nodegroups list`, `unevictable list`/`report`, `automation audit-logs`, `alerts list`, `realized-savings clusters`/`namespaces`/`workloads`) — it only prints the current page, no signal more pages exist (`-o json` has a `pagination` object with `next`; `-o table` prints a footer hint; `-o jsonl` has neither). Default to pairing `-o jsonl` with `--all` on these commands. Use `-o json` instead only if paging manually via `--page-token`.
+**`-o jsonl` drops the pagination cursor** on cursor-paginated commands (`nodegroups list`, `unevictable list`/`report`, `automation audit-logs`/`hpa-audit-logs`/`karpenter-audit-logs`/`binpacking-audit-logs`, `alerts list`, `realized-savings clusters`/`namespaces`/`workloads`) — it only prints the current page, no signal more pages exist (`-o json` has a `pagination` object with `next`; `-o table` prints a footer hint; `-o jsonl` has neither). Default to pairing `-o jsonl` with `--all` on these commands. Use `-o json` instead only if paging manually via `--page-token`.
 
 `workloads list --view all` auto-promotes to `jsonl` unless `-o` is explicit.
 
@@ -99,6 +99,9 @@ pscli workloads muted  -c <cluster> -s expires -r asc
 pscli automation audit-logs --since 24h --all -o jsonl
 pscli automation audit-logs -c prod-a -c prod-b -n kube-system --all -o jsonl
 pscli automation audit-logs --execution inplace-resize --all -o jsonl
+pscli automation hpa-audit-logs -c <cluster> -n <namespace> --all -o jsonl
+pscli automation karpenter-audit-logs -c <cluster> -g <node-group> --all -o jsonl
+pscli automation binpacking-audit-logs --since 24h --all -o jsonl
 
 # Alerts (read-only; filters/sort/pagination are server-side; summary counts active alerts only)
 pscli alerts summary -o json
@@ -164,7 +167,7 @@ Stable across commands — memorize instead of typing `--long`:
 - **Cluster names aren't guaranteed unique** (seen live: two `karpenter-metrics` clusters). `-c <name>` errors cleanly with both UIDs listed; resolve with the UID.
 - `nodegroups list` filters (`--autoscaler-type`, `--has-recommendations`, `--include-muted`) are **server-side**, cursor-paginated; `--all` always uses max page size (backend recomputes the full set every request).
 - `unevictable` filters (`-n`, `--reason`, `-g`, `-C`) are **server-side**, AND-combined. `--reason` is `list`-only, not `report`. `--ex-namespace`/`--ex-reason`/`--ex-node-group` are **client-side** excludes and work on `report` too (pages may come back short; `summary` stays unfiltered). Data is a pre-computed snapshot — check `snapshot_time` for freshness.
-- Audit logs: last 30 days only, cursor-paginated (no offset), `--execution` filtered client-side.
+- Audit logs: last 30 days only, cursor-paginated (no offset), `--execution` (`audit-logs` only) filtered client-side. HPA logs hold no failed attempts; bin packing logs hold no running drains.
 - Only service-token auth — no SSO/JWT.
 - CSV is the only `workloads export` format.
 - **`open` without `-o json`/`-o jsonl` launches a real browser window on the machine `pscli` runs on** (`open`/`xdg-open`/`rundll32`) — always pass `-o json` in an agent context; it prints `{"url": "..."}` instead. `open workload`/`open nodegroup`/`open cluster`/`open alerts` resolve `-c` via the API like every other command; `open automation`'s filters (`-c -n -m -t --container`) are unresolved passthrough query params and all optional.
@@ -180,6 +183,7 @@ If asked for something outside this surface, say so and suggest the closest supp
 - **`waste`/`potential_savings` can be stale or legitimately zero.** A right-sized workload can still show leftover nonzero `waste` — check `indicators`/`max_indicator` are non-empty, or current-vs-recommended resources already match, before treating it as an open opportunity. Conversely `potential_savings: 0` alongside nonzero `waste` is a real, confirmed state (verified live) — they're independent metrics, and the field is never dropped for being zero.
 - **`nodegroups` recommendations: check `recommendations.type` first.** `karpenter` = NodePool config diffs (no ranked instance list); `standard` = ranked `node_type_recommendations` with `estimated_savings`/`estimated_savings_pct`. `estimated_savings` is a **monthly** dollar figure (confirmed against the web UI's "Forecast $X → $Y · Save $N" panel), and its pct is `estimated_savings / currentMonthlyForecast` — a different, independent basis from this node group's own `cost.timeframe` field. Don't cross-check one against the other.
 - **Presence in `automation audit-logs` is a weak "is this automated" signal** — only covers 30 days, so an older-automated, since-converged workload won't appear.
+- **`binpacking-audit-logs` mixes periods**: `price`/`idle_cost` are USD per hour, `realized_savings` is USD per month. Skip `is_dry_run` entries when counting real drains.
 - **Multi-line fields** (unevictable's `current_spec`/`recommended_spec`/`yaml_diff`) contain literal `\n` escapes — use `jq -r`, not default `jq`, to render them.
 - **Use `printf '%s\n' "$var"`, not `echo "$var"`**, when piping captured JSON through a shell variable — zsh's `echo` can turn `\n` into a real newline, corrupting embedded-newline strings before `jq` sees them.
 
@@ -226,7 +230,10 @@ pscli -o jsonl workloads risky -c prod-a -S 2 -s severity -r desc
 
 **What did Perfectscale automation do this week?**
 ```bash
-pscli automation audit-logs --since 168h --all -o jsonl
+pscli automation audit-logs --since 168h --all -o jsonl            # pods
+pscli automation hpa-audit-logs --since 168h --all -o jsonl
+pscli automation karpenter-audit-logs --since 168h --all -o jsonl
+pscli automation binpacking-audit-logs --since 168h --all -o jsonl
 ```
 
 ## References

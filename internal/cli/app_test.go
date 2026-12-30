@@ -135,6 +135,35 @@ func TestAppHelpListsAutomation(t *testing.T) {
 	}
 	assertContains(t, output, "automation audit-logs")
 	assertContains(t, output, "pscli automation audit-logs -c prod-a --since 24h")
+	assertContains(t, output, "pscli automation hpa-audit-logs -c prod-a -n payments")
+	assertContains(t, output, "pscli automation karpenter-audit-logs -c prod-a -g default")
+	assertContains(t, output, "pscli automation binpacking-audit-logs --since 24h --all -o jsonl")
+}
+
+func TestAutomationHelpListsAuditCommands(t *testing.T) {
+	output, err := runCLI(t, nil, "automation", "--help")
+	if err != nil {
+		t.Fatalf("runCLI(automation --help) error = %v", err)
+	}
+	for _, name := range []string{"audit-logs", "hpa-audit-logs", "karpenter-audit-logs", "binpacking-audit-logs"} {
+		assertContains(t, output, name)
+	}
+}
+
+func TestAutomationAuditCommandsHelpIncludesFlags(t *testing.T) {
+	for name, scope := range map[string]string{
+		"hpa-audit-logs":        "--namespace value, -n value",
+		"karpenter-audit-logs":  "--node-group value, -g value",
+		"binpacking-audit-logs": "--node-group value, -g value",
+	} {
+		output, err := runCLI(t, nil, "automation", name, "--help")
+		if err != nil {
+			t.Fatalf("runCLI(automation %s --help) error = %v", name, err)
+		}
+		for _, want := range []string{"--cluster value, -c value", scope, "--since value", "--page-token value", "--all", "Output schema", "pscli automation " + name + " --since 24h --all -o jsonl"} {
+			assertContains(t, output, want)
+		}
+	}
 }
 
 func TestAppHelpListsCommandsCatalog(t *testing.T) {

@@ -48,7 +48,9 @@ instructions: |
     - unevictable report -c <cluster>       (one row per pod, all reasons combined)
     - unevictable show -c <cluster> -i <pod-uid>
     - unevictable muted -c <cluster>
-    - automation audit-logs [--since 24h] [--all] [-c ...] [-n ...]
+    - automation audit-logs [--since 24h] [--all] [-c ...] [-n ...]      (pod automation)
+    - automation hpa-audit-logs [--since 24h] [--all] [-c ...] [-n ...]
+    - automation karpenter-audit-logs | binpacking-audit-logs [--since 24h] [--all] [-c ...] [-g <node-group>]
     - realized-savings summary [-c <cluster> [-n <namespace> [-i <workload-id>]]] [--from YYYY-MM-DD] [--to YYYY-MM-DD]   (--to exclusive)
     - realized-savings clusters [--from ...] [--to ...] [-s realizedSavings|totalCost|...] [-r asc|desc] [--all]
     - realized-savings namespaces -c <cluster> [same flags as clusters]
@@ -71,7 +73,7 @@ instructions: |
     - --namespace/--name/--type/--min-cost/--min-waste are client-side filters for workloads
     - nodegroups/unevictable server-side filters exist but are cursor-paginated (no offset)
     - unevictable data comes from a pre-computed snapshot; check snapshot_time for freshness
-    - audit logs cover last 30 days, cursor-paginated, --execution is client-side
+    - audit logs cover last 30 days, cursor-paginated, --execution (audit-logs only) is client-side
     - only service-token auth; CSV is the only export format
     - `open` without -o json/-o jsonl launches a real browser process on the
       machine pscli runs on — always pass -o json for open in this context,
@@ -85,7 +87,7 @@ instructions: |
       newlines (e.g. unevictable's current_spec/recommended_spec/yaml_diff)
     - `workloads list --view all` auto-promotes to jsonl unless -o is explicit
     - on cursor-paginated commands (nodegroups list, unevictable list/report,
-      automation audit-logs, realized-savings tables), -o jsonl drops the pagination cursor entirely —
+      all four automation audit logs, realized-savings tables), -o jsonl drops the pagination cursor entirely —
       only -o json/-o table show whether more pages exist. Pair -o jsonl with
       --all on these commands, or use -o json if paging manually via --page-token
     - unevictable's blocked_cost_hourly is the pod's node cost, not a per-pod share —

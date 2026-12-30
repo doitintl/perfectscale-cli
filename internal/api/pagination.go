@@ -1,8 +1,15 @@
 package api
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 const defaultPageCap = 50
+
+// ErrPageCap is wrapped by the error fetchAllPages returns when the page cap stops the walk before the last page. The
+// items collected up to that point are returned alongside it.
+var ErrPageCap = errors.New("page cap reached")
 
 // fetchAllPages walks a single opaque forward cursor until the server returns
 // no next token, collecting every page's items into one slice.
@@ -38,5 +45,5 @@ func fetchAllPages[T any](pageCap int, fetch func(pageToken *string) ([]T, *stri
 		token = next
 	}
 
-	return all, fmt.Errorf("page cap %d reached; refine filters or pass a higher page cap to lift the limit", pageCap)
+	return all, fmt.Errorf("%w: %d pages fetched; refine filters or pass a higher page cap to lift the limit", ErrPageCap, pageCap)
 }

@@ -541,7 +541,7 @@ Notes:
 
 ## Automation Commands
 
-`automation audit-logs` lists the actions Perfectscale's automation took in your
+`automation audit-logs` lists the actions Perfectscale's pod automation took in your
 clusters. The endpoint is cursor-paginated and returns events from the last 30
 days.
 
@@ -570,6 +570,40 @@ Notes:
   capped by `--page-cap` (default 50) as a safety net.
 - `--execution` filters client-side to one of `regular-eviction`,
   `inplace-resize`, or `cleanup`.
+
+HPA, Karpenter and bin packing automation each have their own audit log, also
+covering the last 30 days, newest first:
+
+- `automation hpa-audit-logs` — changes applied to HorizontalPodAutoscalers and
+  KEDA ScaledObjects (min replicas, CPU and memory triggers). Failed attempts are
+  not returned.
+- `automation karpenter-audit-logs` — Karpenter node group changes, successful
+  and failed.
+- `automation binpacking-audit-logs` — finished node drains, successful and
+  failed. Drains still running are not returned.
+
+```bash
+pscli automation hpa-audit-logs -c prod-a -n payments
+pscli automation karpenter-audit-logs -c prod-a -g default -o json
+pscli automation binpacking-audit-logs --since 24h --all -o jsonl
+```
+
+Notes:
+
+- `--cluster` (`-c`, name or UID) is a repeatable server-side filter on all
+  three. `hpa-audit-logs` also takes `--namespace` (`-n`); the other two take
+  `--node-group` (`-g`). Each filter accepts up to 50 values.
+- `--from`, `--to` and `--since` work as in `audit-logs`.
+- `--page-size` is 1–5000 (default 1000) for HPA, 1–100 (default 100) for
+  Karpenter and 1–1000 (default 1000) for bin packing.
+- `--page-token` consumes `pagination.next` from a previous response; there is no
+  `--after`/`--before`. `--all` follows cursors, capped by `--page-cap` (default
+  50); when the cap is hit, the entries fetched so far are printed and the
+  command fails.
+- The Karpenter table shows only the number of changed fields and removed nodes;
+  use `-o json` for the before/after values and node prices.
+- In the bin packing log `price` and `idle_cost` are USD per hour, while
+  `realized_savings` is USD per month.
 
 ## Alerts Commands
 

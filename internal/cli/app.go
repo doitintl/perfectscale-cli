@@ -40,7 +40,7 @@ Available commands:
   workloads list|summary|group-by namespace|group-by type|group-by optimization-policy|group-by risk-severity|group-by label|show|export|risky|labels|muted
   nodegroups list|get
   unevictable list|report|show|muted
-  automation audit-logs
+  automation audit-logs|hpa-audit-logs|karpenter-audit-logs|binpacking-audit-logs
   alerts list|summary|facets|rules list|rules show
   realized-savings summary|clusters|namespaces|workloads
   open cluster|workload|nodegroup|alerts|automation
@@ -118,6 +118,9 @@ Examples:
   {{cmd}} unevictable muted -c prod-a
   {{cmd}} automation audit-logs -c prod-a --since 24h
   {{cmd}} automation audit-logs --all -o jsonl
+  {{cmd}} automation hpa-audit-logs -c prod-a -n payments
+  {{cmd}} automation karpenter-audit-logs -c prod-a -g default
+  {{cmd}} automation binpacking-audit-logs --since 24h --all -o jsonl
   {{cmd}} realized-savings summary --from 2026-10-01 --to 2026-11-01
   {{cmd}} realized-savings summary -c prod-a
   {{cmd}} realized-savings clusters -s realizedSavings -r desc

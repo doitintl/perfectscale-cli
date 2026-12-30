@@ -52,6 +52,9 @@ Supported command groups:
   - `muted`
 - `automation`
   - `audit-logs`
+  - `hpa-audit-logs`
+  - `karpenter-audit-logs`
+  - `binpacking-audit-logs`
 - `alerts`
   - `list`
   - `summary`
@@ -137,6 +140,9 @@ Important current limitations:
 - automation audit logs are limited to the last 30 days, with cursor pagination
   (no offset-based access); `cluster_uids` and `namespaces` are server-side
   filters, while `--execution` is client-side
+- HPA, Karpenter and bin packing audit logs are also limited to the last 30 days; they
+  use the single `page_token` cursor, and all their filters (`cluster_uids`, plus
+  `namespaces` for HPA or `node_groups` for the other two) are server-side
 - alerts are read-only (no acknowledge or rule mutation in the public API); `alerts list`
   filters, sorting and cursor pagination are server-side, `--cluster` names are resolved
   to UIDs locally
