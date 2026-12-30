@@ -103,6 +103,22 @@ const (
 	AlertTypeWaste      AlertType = "waste"
 )
 
+// Defines values for BinpackingAuditStatus.
+const (
+	BinpackingAuditStatusCordonFailed       BinpackingAuditStatus = "cordon_failed"
+	BinpackingAuditStatusEvictionFailed     BinpackingAuditStatus = "eviction_failed"
+	BinpackingAuditStatusReschedulingFailed BinpackingAuditStatus = "rescheduling_failed"
+	BinpackingAuditStatusStuckTerminating   BinpackingAuditStatus = "stuck_terminating"
+	BinpackingAuditStatusSuccess            BinpackingAuditStatus = "success"
+	BinpackingAuditStatusTerminationFailed  BinpackingAuditStatus = "termination_failed"
+)
+
+// Defines values for BinpackingAutomationLogEntryPriceSource.
+const (
+	Cur  BinpackingAutomationLogEntryPriceSource = "cur"
+	List BinpackingAutomationLogEntryPriceSource = "list"
+)
+
 // Defines values for ClusterCloud.
 const (
 	Aws   ClusterCloud = "aws"
@@ -156,6 +172,12 @@ const (
 // Defines values for InfraFitStandardRecommendationsType.
 const (
 	Standard InfraFitStandardRecommendationsType = "standard"
+)
+
+// Defines values for KarpenterAuditStatus.
+const (
+	KarpenterAuditStatusFailure KarpenterAuditStatus = "failure"
+	KarpenterAuditStatusSuccess KarpenterAuditStatus = "success"
 )
 
 // Defines values for OptimizationPolicy.
@@ -531,6 +553,24 @@ type AutomatedLogsContainerMemory struct {
 	RecommendMemMiBRequest      int64   `json:"recommendMemMiBRequest"`
 }
 
+// AutomationCursorPagination Cursors to the neighbouring pages.
+type AutomationCursorPagination struct {
+	// Next An opaque token to be used in the 'page_token' parameter to fetch the next page. Null on the last page.
+	Next *string `json:"next"`
+
+	// PageSize The maximum number of items to return.
+	PageSize int `json:"page_size"`
+
+	// Prev An opaque token to be used in the 'page_token' parameter to fetch the previous page. Null on the first page.
+	Prev *string `json:"prev"`
+}
+
+// AutomationCursorPaginationMeta Response metadata.
+type AutomationCursorPaginationMeta struct {
+	// Pagination Cursors to the neighbouring pages.
+	Pagination AutomationCursorPagination `json:"pagination"`
+}
+
 // AutomationLogEntry defines model for AutomationLogEntry.
 type AutomationLogEntry struct {
 	ClusterName string                 `json:"cluster_name"`
@@ -545,6 +585,102 @@ type AutomationLogEntry struct {
 	WorkloadId   string    `json:"workload_id"`
 	WorkloadName string    `json:"workload_name"`
 	WorkloadType string    `json:"workload_type"`
+}
+
+// BinpackingAuditStatus Result of the drain: success, or the step a failed drain failed in.
+type BinpackingAuditStatus string
+
+// BinpackingAutomationLogEntry One finished node drain.
+type BinpackingAutomationLogEntry struct {
+	// ClusterName Name of the cluster.
+	ClusterName string `json:"cluster_name"`
+
+	// ClusterUid UID of the cluster.
+	ClusterUid string `json:"cluster_uid"`
+
+	// DrainId ID of the drain.
+	DrainId string `json:"drain_id"`
+
+	// FailedReason The error a failed drain ended with; null when there was none.
+	FailedReason *string `json:"failed_reason"`
+
+	// IdleCost Hourly cost of the node's unallocated resources, in USD; null when not available.
+	IdleCost *float64 `json:"idle_cost"`
+
+	// IsDryRun True for a drain that was only simulated: nothing was evicted, and the drain is not priced.
+	IsDryRun bool `json:"is_dry_run"`
+
+	// Node The drained node as it was when the drain started.
+	Node BinpackingNode `json:"node"`
+
+	// PodsCount Number of pods on the drained node.
+	PodsCount int64 `json:"pods_count"`
+
+	// Price Hourly price of the node, in USD; null for a dry run.
+	Price *float64 `json:"price"`
+
+	// PriceSource cur = billing data, list = list price; null for a custom or estimated price.
+	PriceSource *BinpackingAutomationLogEntryPriceSource `json:"price_source"`
+
+	// RealizedSavings Monthly saving of a successful drain, in USD (price x 730 hours); null for a failed drain or a dry run.
+	RealizedSavings *float64 `json:"realized_savings"`
+
+	// StartedAt Timestamp when the drain ran.
+	StartedAt time.Time `json:"started_at"`
+
+	// Status Result of the drain: success, or the step a failed drain failed in.
+	Status BinpackingAuditStatus `json:"status"`
+
+	// UnevictablePodsCount Number of those pods that were unevictable.
+	UnevictablePodsCount int64 `json:"unevictable_pods_count"`
+}
+
+// BinpackingAutomationLogEntryPriceSource cur = billing data, list = list price; null for a custom or estimated price.
+type BinpackingAutomationLogEntryPriceSource string
+
+// BinpackingNode The drained node as it was when the drain started.
+type BinpackingNode struct {
+	// Allocatable Amount of resources. The GPU fields are 0 when there is no GPU.
+	Allocatable BinpackingResources `json:"allocatable"`
+
+	// Allocated Amount of resources. The GPU fields are 0 when there is no GPU.
+	Allocated BinpackingResources `json:"allocated"`
+
+	// Capacity Amount of resources. The GPU fields are 0 when there is no GPU.
+	Capacity BinpackingResources `json:"capacity"`
+
+	// CreatedAt Creation time of the node; null when not recorded.
+	CreatedAt *time.Time `json:"created_at"`
+
+	// InstanceType Instance type of the node.
+	InstanceType string `json:"instance_type"`
+
+	// IsSpot Whether the node was a spot instance.
+	IsSpot bool `json:"is_spot"`
+
+	// Name Name of the node.
+	Name string `json:"name"`
+
+	// NodeGroup Node group of the node; empty when it has none.
+	NodeGroup string `json:"node_group"`
+
+	// NodeId ID of the node.
+	NodeId string `json:"node_id"`
+}
+
+// BinpackingResources Amount of resources. The GPU fields are 0 when there is no GPU.
+type BinpackingResources struct {
+	// CpuMillicores CPU, in millicores.
+	CpuMillicores int64 `json:"cpu_millicores"`
+
+	// GpuCount Number of GPUs.
+	GpuCount float64 `json:"gpu_count"`
+
+	// GpuMemoryBytes GPU memory, in bytes.
+	GpuMemoryBytes int64 `json:"gpu_memory_bytes"`
+
+	// MemoryBytes Memory, in bytes.
+	MemoryBytes int64 `json:"memory_bytes"`
 }
 
 // CPUPercentiles Requested or used CPU percentiles for a node group/type, in cores.
@@ -679,6 +815,72 @@ type GPUUtilization struct {
 
 	// Used Requested or used GPU percentiles for a node group/type, in device memory MiB and device-fraction units.
 	Used GPUPercentiles `json:"used"`
+}
+
+// HpaAutomationLogEntry One change applied by HPA automation to a HorizontalPodAutoscaler or a KEDA ScaledObject.
+type HpaAutomationLogEntry struct {
+	// ClusterName Name of the cluster.
+	ClusterName string `json:"cluster_name"`
+
+	// ClusterUid UID of the cluster.
+	ClusterUid string `json:"cluster_uid"`
+
+	// Container Name of the container for a container-level trigger; empty for a workload-level change.
+	Container string `json:"container"`
+
+	// ContainerCpuTriggerAfter Container-level CPU utilization target, in percent, after the change. Null when it was not part of the change or was not set.
+	ContainerCpuTriggerAfter *int32 `json:"container_cpu_trigger_after"`
+
+	// ContainerCpuTriggerBefore Container-level CPU utilization target, in percent, before the change. Null when it was not part of the change or was not set.
+	ContainerCpuTriggerBefore *int32 `json:"container_cpu_trigger_before"`
+
+	// ContainerMemoryTriggerAfter Container-level memory utilization target, in percent, after the change. Null when it was not part of the change or was not set.
+	ContainerMemoryTriggerAfter *int32 `json:"container_memory_trigger_after"`
+
+	// ContainerMemoryTriggerBefore Container-level memory utilization target, in percent, before the change. Null when it was not part of the change or was not set.
+	ContainerMemoryTriggerBefore *int32 `json:"container_memory_trigger_before"`
+
+	// EventId ID of the change. Entries of the same change share it and differ by container.
+	EventId string `json:"event_id"`
+
+	// MinReplicasAfter minReplicas after the change. Null when it was not part of the change or was not set.
+	MinReplicasAfter *int32 `json:"min_replicas_after"`
+
+	// MinReplicasBefore minReplicas before the change. Null when it was not part of the change or was not set.
+	MinReplicasBefore *int32 `json:"min_replicas_before"`
+
+	// Namespace Namespace of the workload.
+	Namespace string `json:"namespace"`
+
+	// PodCpuTriggerAfter Pod-level CPU utilization target, in percent, after the change. Null when it was not part of the change or was not set.
+	PodCpuTriggerAfter *int32 `json:"pod_cpu_trigger_after"`
+
+	// PodCpuTriggerBefore Pod-level CPU utilization target, in percent, before the change. Null when it was not part of the change or was not set.
+	PodCpuTriggerBefore *int32 `json:"pod_cpu_trigger_before"`
+
+	// PodMemoryTriggerAfter Pod-level memory utilization target, in percent, after the change. Null when it was not part of the change or was not set.
+	PodMemoryTriggerAfter *int32 `json:"pod_memory_trigger_after"`
+
+	// PodMemoryTriggerBefore Pod-level memory utilization target, in percent, before the change. Null when it was not part of the change or was not set.
+	PodMemoryTriggerBefore *int32 `json:"pod_memory_trigger_before"`
+
+	// ScalerKind Kind of the changed scaler: HorizontalPodAutoscaler or ScaledObject.
+	ScalerKind string `json:"scaler_kind"`
+
+	// ScalerName Name of the changed scaler.
+	ScalerName string `json:"scaler_name"`
+
+	// StartedAt Timestamp when the change was applied.
+	StartedAt time.Time `json:"started_at"`
+
+	// WorkloadId ID of the workload.
+	WorkloadId string `json:"workload_id"`
+
+	// WorkloadName Name of the workload.
+	WorkloadName string `json:"workload_name"`
+
+	// WorkloadType Kind of the workload.
+	WorkloadType string `json:"workload_type"`
 }
 
 // Indicator An object representing key performance indicators that provide insights into the performance and health of the workload or container.
@@ -826,6 +1028,84 @@ type InfraFitStandardRecommendations struct {
 
 // InfraFitStandardRecommendationsType defines model for InfraFitStandardRecommendations.Type.
 type InfraFitStandardRecommendationsType string
+
+// KarpenterAuditStatus Outcome of the node group change.
+type KarpenterAuditStatus string
+
+// KarpenterAutomationLogEntry One Karpenter node group change attempted by automation.
+type KarpenterAutomationLogEntry struct {
+	// Changes Fields changed in the node group.
+	Changes []KarpenterChange `json:"changes"`
+
+	// ClusterName Name of the cluster.
+	ClusterName string `json:"cluster_name"`
+
+	// ClusterUid UID of the cluster.
+	ClusterUid string `json:"cluster_uid"`
+
+	// EventId ID of the change, unique within a cluster.
+	EventId string `json:"event_id"`
+
+	// FailedReason The error a failed change ended with; null when there was none.
+	FailedReason *string `json:"failed_reason"`
+
+	// NodeGroup The changed node group.
+	NodeGroup KarpenterNodeGroup `json:"node_group"`
+
+	// RealizedSavings Nodes removed after this change with their hourly price; empty when there are none.
+	RealizedSavings []KarpenterRealizedSaving `json:"realized_savings"`
+
+	// Rule Recommendation rule that produced the change; null when not reported.
+	Rule *string `json:"rule"`
+
+	// StartedAt Timestamp when the change was attempted.
+	StartedAt time.Time `json:"started_at"`
+
+	// Status Outcome of the node group change.
+	Status KarpenterAuditStatus `json:"status"`
+}
+
+// KarpenterChange One changed field.
+type KarpenterChange struct {
+	// After Any JSON value; null when the field was removed.
+	After json.RawMessage `json:"after"`
+
+	// Before Any JSON value; null when the field did not exist.
+	Before json.RawMessage `json:"before"`
+
+	// Operation Operation applied: add, replace or remove.
+	Operation string `json:"operation"`
+
+	// Path Path of the changed field: an RFC 9535 JSONPath without the leading $.
+	Path string `json:"path"`
+}
+
+// KarpenterNodeGroup The changed node group.
+type KarpenterNodeGroup struct {
+	// Kind Kind of the node group.
+	Kind string `json:"kind"`
+
+	// Name Name of the node group.
+	Name string `json:"name"`
+
+	// Uid UID of the node group.
+	Uid string `json:"uid"`
+}
+
+// KarpenterRealizedSaving One node removed after the change.
+type KarpenterRealizedSaving struct {
+	// InstanceType Instance type of the node; empty when not recorded.
+	InstanceType string `json:"instance_type"`
+
+	// Node Name of the node.
+	Node string `json:"node"`
+
+	// PricePerHourUsd Hourly price of the node, in USD.
+	PricePerHourUsd float64 `json:"price_per_hour_usd"`
+
+	// RemovedAt Timestamp when the node was removed.
+	RemovedAt time.Time `json:"removed_at"`
+}
 
 // ListAlertsMeta defines model for ListAlertsMeta.
 type ListAlertsMeta struct {
@@ -1552,6 +1832,81 @@ type AutomationAuditLogsJSONBody struct {
 	To *time.Time `json:"to,omitempty"`
 }
 
+// BinpackingAutomationAuditLogsJSONBody defines parameters for BinpackingAutomationAuditLogs.
+type BinpackingAutomationAuditLogsJSONBody struct {
+	// ClusterUids Filter by cluster UIDs. At most 50 values.
+	ClusterUids []string `json:"cluster_uids,omitempty"`
+
+	// From The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+	// If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+	// Cannot be earlier than that default, and must be before 'to' when both are provided.
+	From *time.Time `json:"from,omitempty"`
+
+	// NodeGroups Filter by node group names. At most 50 values.
+	NodeGroups []string `json:"node_groups,omitempty"`
+
+	// PageSize The maximum number of items to return. Defaults to 1000. Must be between 1 and 1000.
+	PageSize *int `json:"page_size,omitempty"`
+
+	// PageToken An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it.
+	PageToken *string `json:"page_token,omitempty"`
+
+	// To The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+	// If omitted, defaults to the current time in UTC.
+	// Must be after 'from' when both are provided.
+	To *time.Time `json:"to,omitempty"`
+}
+
+// HpaAutomationAuditLogsJSONBody defines parameters for HpaAutomationAuditLogs.
+type HpaAutomationAuditLogsJSONBody struct {
+	// ClusterUids Filter by cluster UIDs. At most 50 values.
+	ClusterUids []string `json:"cluster_uids,omitempty"`
+
+	// From The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+	// If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+	// Cannot be earlier than that default, and must be before 'to' when both are provided.
+	From *time.Time `json:"from,omitempty"`
+
+	// Namespaces Filter by Kubernetes namespaces. At most 50 values.
+	Namespaces []string `json:"namespaces,omitempty"`
+
+	// PageSize The maximum number of items to return. Defaults to 1000. Must be between 1 and 5000.
+	PageSize *int `json:"page_size,omitempty"`
+
+	// PageToken An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it.
+	PageToken *string `json:"page_token,omitempty"`
+
+	// To The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+	// If omitted, defaults to the current time in UTC.
+	// Must be after 'from' when both are provided.
+	To *time.Time `json:"to,omitempty"`
+}
+
+// KarpenterAutomationAuditLogsJSONBody defines parameters for KarpenterAutomationAuditLogs.
+type KarpenterAutomationAuditLogsJSONBody struct {
+	// ClusterUids Filter by cluster UIDs. At most 50 values.
+	ClusterUids []string `json:"cluster_uids,omitempty"`
+
+	// From The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+	// If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+	// Cannot be earlier than that default, and must be before 'to' when both are provided.
+	From *time.Time `json:"from,omitempty"`
+
+	// NodeGroups Filter by node group (NodePool) names. At most 50 values.
+	NodeGroups []string `json:"node_groups,omitempty"`
+
+	// PageSize The maximum number of items to return. Defaults to 100. Must be between 1 and 100.
+	PageSize *int `json:"page_size,omitempty"`
+
+	// PageToken An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it.
+	PageToken *string `json:"page_token,omitempty"`
+
+	// To The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+	// If omitted, defaults to the current time in UTC.
+	// Must be after 'from' when both are provided.
+	To *time.Time `json:"to,omitempty"`
+}
+
 // GetClusterParams defines parameters for GetCluster.
 type GetClusterParams struct {
 	// Period The period for which carbon emission is calculated
@@ -1768,6 +2123,15 @@ type ListAlertFacetsJSONRequestBody ListAlertFacetsJSONBody
 // AutomationAuditLogsJSONRequestBody defines body for AutomationAuditLogs for application/json ContentType.
 type AutomationAuditLogsJSONRequestBody AutomationAuditLogsJSONBody
 
+// BinpackingAutomationAuditLogsJSONRequestBody defines body for BinpackingAutomationAuditLogs for application/json ContentType.
+type BinpackingAutomationAuditLogsJSONRequestBody BinpackingAutomationAuditLogsJSONBody
+
+// HpaAutomationAuditLogsJSONRequestBody defines body for HpaAutomationAuditLogs for application/json ContentType.
+type HpaAutomationAuditLogsJSONRequestBody HpaAutomationAuditLogsJSONBody
+
+// KarpenterAutomationAuditLogsJSONRequestBody defines body for KarpenterAutomationAuditLogs for application/json ContentType.
+type KarpenterAutomationAuditLogsJSONRequestBody KarpenterAutomationAuditLogsJSONBody
+
 // ListRealizedSavingsClustersJSONRequestBody defines body for ListRealizedSavingsClusters for application/json ContentType.
 type ListRealizedSavingsClustersJSONRequestBody ListRealizedSavingsClustersJSONBody
 
@@ -1975,6 +2339,21 @@ type ClientInterface interface {
 
 	AutomationAuditLogs(ctx context.Context, body AutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// BinpackingAutomationAuditLogsWithBody request with any body
+	BinpackingAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	BinpackingAutomationAuditLogs(ctx context.Context, body BinpackingAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// HpaAutomationAuditLogsWithBody request with any body
+	HpaAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	HpaAutomationAuditLogs(ctx context.Context, body HpaAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// KarpenterAutomationAuditLogsWithBody request with any body
+	KarpenterAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	KarpenterAutomationAuditLogs(ctx context.Context, body KarpenterAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetClusters request
 	GetClusters(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2139,6 +2518,78 @@ func (c *Client) AutomationAuditLogsWithBody(ctx context.Context, contentType st
 
 func (c *Client) AutomationAuditLogs(ctx context.Context, body AutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAutomationAuditLogsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BinpackingAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBinpackingAutomationAuditLogsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BinpackingAutomationAuditLogs(ctx context.Context, body BinpackingAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBinpackingAutomationAuditLogsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) HpaAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHpaAutomationAuditLogsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) HpaAutomationAuditLogs(ctx context.Context, body HpaAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewHpaAutomationAuditLogsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) KarpenterAutomationAuditLogsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKarpenterAutomationAuditLogsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) KarpenterAutomationAuditLogs(ctx context.Context, body KarpenterAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewKarpenterAutomationAuditLogsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2626,6 +3077,126 @@ func NewAutomationAuditLogsRequestWithBody(server string, contentType string, bo
 	}
 
 	operationPath := fmt.Sprintf("/automation/audit_logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewBinpackingAutomationAuditLogsRequest calls the generic BinpackingAutomationAuditLogs builder with application/json body
+func NewBinpackingAutomationAuditLogsRequest(server string, body BinpackingAutomationAuditLogsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBinpackingAutomationAuditLogsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewBinpackingAutomationAuditLogsRequestWithBody generates requests for BinpackingAutomationAuditLogs with any type of body
+func NewBinpackingAutomationAuditLogsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/automation/binpacking_audit_logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewHpaAutomationAuditLogsRequest calls the generic HpaAutomationAuditLogs builder with application/json body
+func NewHpaAutomationAuditLogsRequest(server string, body HpaAutomationAuditLogsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewHpaAutomationAuditLogsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewHpaAutomationAuditLogsRequestWithBody generates requests for HpaAutomationAuditLogs with any type of body
+func NewHpaAutomationAuditLogsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/automation/hpa_audit_logs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewKarpenterAutomationAuditLogsRequest calls the generic KarpenterAutomationAuditLogs builder with application/json body
+func NewKarpenterAutomationAuditLogsRequest(server string, body KarpenterAutomationAuditLogsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewKarpenterAutomationAuditLogsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewKarpenterAutomationAuditLogsRequestWithBody generates requests for KarpenterAutomationAuditLogs with any type of body
+func NewKarpenterAutomationAuditLogsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/automation/karpenter_audit_logs")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3759,6 +4330,21 @@ type ClientWithResponsesInterface interface {
 
 	AutomationAuditLogsWithResponse(ctx context.Context, body AutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*AutomationAuditLogsResponse, error)
 
+	// BinpackingAutomationAuditLogsWithBodyWithResponse request with any body
+	BinpackingAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BinpackingAutomationAuditLogsResponse, error)
+
+	BinpackingAutomationAuditLogsWithResponse(ctx context.Context, body BinpackingAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*BinpackingAutomationAuditLogsResponse, error)
+
+	// HpaAutomationAuditLogsWithBodyWithResponse request with any body
+	HpaAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*HpaAutomationAuditLogsResponse, error)
+
+	HpaAutomationAuditLogsWithResponse(ctx context.Context, body HpaAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*HpaAutomationAuditLogsResponse, error)
+
+	// KarpenterAutomationAuditLogsWithBodyWithResponse request with any body
+	KarpenterAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KarpenterAutomationAuditLogsResponse, error)
+
+	KarpenterAutomationAuditLogsWithResponse(ctx context.Context, body KarpenterAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*KarpenterAutomationAuditLogsResponse, error)
+
 	// GetClustersWithResponse request
 	GetClustersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClustersResponse, error)
 
@@ -3973,6 +4559,87 @@ func (r AutomationAuditLogsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AutomationAuditLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BinpackingAutomationAuditLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data []BinpackingAutomationLogEntry `json:"data"`
+
+		// Meta Response metadata.
+		Meta AutomationCursorPaginationMeta `json:"meta"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r BinpackingAutomationAuditLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BinpackingAutomationAuditLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type HpaAutomationAuditLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data []HpaAutomationLogEntry `json:"data"`
+
+		// Meta Response metadata.
+		Meta AutomationCursorPaginationMeta `json:"meta"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r HpaAutomationAuditLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r HpaAutomationAuditLogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type KarpenterAutomationAuditLogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Data []KarpenterAutomationLogEntry `json:"data"`
+
+		// Meta Response metadata.
+		Meta AutomationCursorPaginationMeta `json:"meta"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r KarpenterAutomationAuditLogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r KarpenterAutomationAuditLogsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4520,6 +5187,57 @@ func (c *ClientWithResponses) AutomationAuditLogsWithResponse(ctx context.Contex
 	return ParseAutomationAuditLogsResponse(rsp)
 }
 
+// BinpackingAutomationAuditLogsWithBodyWithResponse request with arbitrary body returning *BinpackingAutomationAuditLogsResponse
+func (c *ClientWithResponses) BinpackingAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BinpackingAutomationAuditLogsResponse, error) {
+	rsp, err := c.BinpackingAutomationAuditLogsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBinpackingAutomationAuditLogsResponse(rsp)
+}
+
+func (c *ClientWithResponses) BinpackingAutomationAuditLogsWithResponse(ctx context.Context, body BinpackingAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*BinpackingAutomationAuditLogsResponse, error) {
+	rsp, err := c.BinpackingAutomationAuditLogs(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBinpackingAutomationAuditLogsResponse(rsp)
+}
+
+// HpaAutomationAuditLogsWithBodyWithResponse request with arbitrary body returning *HpaAutomationAuditLogsResponse
+func (c *ClientWithResponses) HpaAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*HpaAutomationAuditLogsResponse, error) {
+	rsp, err := c.HpaAutomationAuditLogsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHpaAutomationAuditLogsResponse(rsp)
+}
+
+func (c *ClientWithResponses) HpaAutomationAuditLogsWithResponse(ctx context.Context, body HpaAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*HpaAutomationAuditLogsResponse, error) {
+	rsp, err := c.HpaAutomationAuditLogs(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseHpaAutomationAuditLogsResponse(rsp)
+}
+
+// KarpenterAutomationAuditLogsWithBodyWithResponse request with arbitrary body returning *KarpenterAutomationAuditLogsResponse
+func (c *ClientWithResponses) KarpenterAutomationAuditLogsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*KarpenterAutomationAuditLogsResponse, error) {
+	rsp, err := c.KarpenterAutomationAuditLogsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKarpenterAutomationAuditLogsResponse(rsp)
+}
+
+func (c *ClientWithResponses) KarpenterAutomationAuditLogsWithResponse(ctx context.Context, body KarpenterAutomationAuditLogsJSONRequestBody, reqEditors ...RequestEditorFn) (*KarpenterAutomationAuditLogsResponse, error) {
+	rsp, err := c.KarpenterAutomationAuditLogs(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseKarpenterAutomationAuditLogsResponse(rsp)
+}
+
 // GetClustersWithResponse request returning *GetClustersResponse
 func (c *ClientWithResponses) GetClustersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClustersResponse, error) {
 	rsp, err := c.GetClusters(ctx, reqEditors...)
@@ -4896,6 +5614,99 @@ func ParseAutomationAuditLogsResponse(rsp *http.Response) (*AutomationAuditLogsR
 			Meta struct {
 				Pagination Pagination `json:"pagination"`
 			} `json:"meta"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBinpackingAutomationAuditLogsResponse parses an HTTP response from a BinpackingAutomationAuditLogsWithResponse call
+func ParseBinpackingAutomationAuditLogsResponse(rsp *http.Response) (*BinpackingAutomationAuditLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BinpackingAutomationAuditLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []BinpackingAutomationLogEntry `json:"data"`
+
+			// Meta Response metadata.
+			Meta AutomationCursorPaginationMeta `json:"meta"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseHpaAutomationAuditLogsResponse parses an HTTP response from a HpaAutomationAuditLogsWithResponse call
+func ParseHpaAutomationAuditLogsResponse(rsp *http.Response) (*HpaAutomationAuditLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &HpaAutomationAuditLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []HpaAutomationLogEntry `json:"data"`
+
+			// Meta Response metadata.
+			Meta AutomationCursorPaginationMeta `json:"meta"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseKarpenterAutomationAuditLogsResponse parses an HTTP response from a KarpenterAutomationAuditLogsWithResponse call
+func ParseKarpenterAutomationAuditLogsResponse(rsp *http.Response) (*KarpenterAutomationAuditLogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &KarpenterAutomationAuditLogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data []KarpenterAutomationLogEntry `json:"data"`
+
+			// Meta Response metadata.
+			Meta AutomationCursorPaginationMeta `json:"meta"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

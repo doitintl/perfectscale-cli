@@ -158,7 +158,7 @@ Read-only. `pscli alerts list|summary|facets|rules list|rules show`.
 
 ## automation
 
-`pscli automation audit-logs` — last 30 days, cursor pagination.
+`pscli automation audit-logs` — pod automation, last 30 days, cursor pagination.
 
 | Flag              | Meaning                                                             |
 | ----------------- | ------------------------------------------------------------------- |
@@ -175,6 +175,20 @@ Read-only. `pscli alerts list|summary|facets|rules list|rules show`.
 | `--execution V`   | Client-side filter: `regular-eviction`, `inplace-resize`, `cleanup`.|
 
 Recommended for agents: `--since 24h --all -o jsonl`.
+
+The other automation types have their own audit logs (last 30 days, newest first):
+
+| Command                                  | Entries                                                        | Scope filter      | `--page-size`          |
+| ---------------------------------------- | -------------------------------------------------------------- | ----------------- | ---------------------- |
+| `pscli automation hpa-audit-logs`        | Changes applied to HPAs and KEDA ScaledObjects; no failures.   | `-n <namespace>`  | 1–5000 (default 1000)  |
+| `pscli automation karpenter-audit-logs`  | Karpenter node group changes, successful and failed.           | `-g <node-group>` | 1–100 (default 100)    |
+| `pscli automation binpacking-audit-logs` | Finished node drains, successful, failed and dry-run.          | `-g <node-group>` | 1–1000 (default 1000)  |
+
+- All three take `-c <cluster>`, `--from`, `--to`, `--since`, `--all` and `--page-cap` as above. Filters are repeatable (up to 50 values) and server-side.
+- The cursor flag is `--page-token` (from `pagination.next`), not `--after`/`--before`. `-o json` returns `{entries, pagination{next,prev,page_size}}`.
+- HPA: `*_before`/`*_after` are null when the value was not part of the change or was not set; triggers are utilization targets in percent. Entries of one change share `event_id` and differ by `container`.
+- Karpenter: `changes[]` holds `path`, `operation`, `before`, `after` (any JSON value); `realized_savings[]` lists the nodes removed after the change with `price_per_hour_usd`.
+- Bin packing: `price` and `idle_cost` are USD per **hour**, `realized_savings` is USD per **month**. A dry run (`is_dry_run`) evicted nothing and is not priced.
 
 ## realized-savings
 

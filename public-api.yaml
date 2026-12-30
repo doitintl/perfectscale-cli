@@ -75,6 +75,204 @@ paths:
                     required: [pagination]
                 required: [data, meta]
 
+  /automation/hpa_audit_logs:
+    post:
+      operationId: HpaAutomationAuditLogs
+      summary: "Get HPA Automation Audit Logs with Cursor Pagination"
+      description: |
+        Retrieves the changes HPA automation applied to HorizontalPodAutoscalers and KEDA ScaledObjects within a
+        specified time range, newest first, using cursor-based pagination. Failed attempts are not returned.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  format: date-time
+                  description: |
+                    The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+                    If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+                    Cannot be earlier than that default, and must be before 'to' when both are provided.
+                to:
+                  type: string
+                  format: date-time
+                  description: |
+                    The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+                    If omitted, defaults to the current time in UTC.
+                    Must be after 'from' when both are provided.
+                page_size:
+                  type: integer
+                  default: 1000
+                  minimum: 1
+                  maximum: 5000
+                  description: "The maximum number of items to return. Defaults to 1000. Must be between 1 and 5000."
+                page_token:
+                  type: string
+                  description: "An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it."
+                cluster_uids:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by cluster UIDs. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+                namespaces:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by Kubernetes namespaces. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HpaAutomationLogEntry"
+                  meta:
+                    $ref: "#/components/schemas/AutomationCursorPaginationMeta"
+                required: [ data, meta ]
+
+  /automation/karpenter_audit_logs:
+    post:
+      operationId: KarpenterAutomationAuditLogs
+      summary: "Get Karpenter Automation Audit Logs with Cursor Pagination"
+      description: |
+        Retrieves the Karpenter node group changes made by automation, successful and failed, within a specified time
+        range, newest first, using cursor-based pagination.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  format: date-time
+                  description: |
+                    The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+                    If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+                    Cannot be earlier than that default, and must be before 'to' when both are provided.
+                to:
+                  type: string
+                  format: date-time
+                  description: |
+                    The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+                    If omitted, defaults to the current time in UTC.
+                    Must be after 'from' when both are provided.
+                page_size:
+                  type: integer
+                  default: 100
+                  minimum: 1
+                  maximum: 100
+                  description: "The maximum number of items to return. Defaults to 100. Must be between 1 and 100."
+                page_token:
+                  type: string
+                  description: "An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it."
+                cluster_uids:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by cluster UIDs. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+                node_groups:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by node group (NodePool) names. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KarpenterAutomationLogEntry"
+                  meta:
+                    $ref: "#/components/schemas/AutomationCursorPaginationMeta"
+                required: [ data, meta ]
+
+  /automation/binpacking_audit_logs:
+    post:
+      operationId: BinpackingAutomationAuditLogs
+      summary: "Get Bin Packing Automation Audit Logs with Cursor Pagination"
+      description: |
+        Retrieves the finished node drains of bin packing automation, successful and failed, within a specified time
+        range, newest first, using cursor-based pagination. Drains still running are not returned.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  format: date-time
+                  description: |
+                    The start of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-01T00:00:00Z").
+                    If omitted, defaults to 00:00:00 UTC of the day that is 30 days ago from today.
+                    Cannot be earlier than that default, and must be before 'to' when both are provided.
+                to:
+                  type: string
+                  format: date-time
+                  description: |
+                    The end of the time range in ISO 8601 format with UTC timezone (e.g., "2026-12-10T23:59:59Z").
+                    If omitted, defaults to the current time in UTC.
+                    Must be after 'from' when both are provided.
+                page_size:
+                  type: integer
+                  default: 1000
+                  minimum: 1
+                  maximum: 1000
+                  description: "The maximum number of items to return. Defaults to 1000. Must be between 1 and 1000."
+                page_token:
+                  type: string
+                  description: "An opaque token from the 'next' or 'prev' field in the response's pagination object, used to fetch the next/previous page. Send it with the same filters as the request that returned it."
+                cluster_uids:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by cluster UIDs. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+                node_groups:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+                  description: "Filter by node group names. At most 50 values."
+                  x-go-type-skip-optional-pointer: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BinpackingAutomationLogEntry"
+                  meta:
+                    $ref: "#/components/schemas/AutomationCursorPaginationMeta"
+                required: [ data, meta ]
+
   /clusters/{cluster_uid}/workloads:
     get:
       tags:
@@ -1739,6 +1937,442 @@ components:
         - has_prev
         - prev
         - page_size
+
+    AutomationCursorPaginationMeta:
+      type: object
+      description: "Response metadata."
+      properties:
+        pagination:
+          $ref: "#/components/schemas/AutomationCursorPagination"
+      required:
+        - pagination
+
+    AutomationCursorPagination:
+      type: object
+      description: "Cursors to the neighbouring pages."
+      properties:
+        next:
+          type: string
+          nullable: true
+          description: "An opaque token to be used in the 'page_token' parameter to fetch the next page. Null on the last page."
+        prev:
+          type: string
+          nullable: true
+          description: "An opaque token to be used in the 'page_token' parameter to fetch the previous page. Null on the first page."
+        page_size:
+          type: integer
+          description: "The maximum number of items to return."
+          example: 100
+      required:
+        - next
+        - prev
+        - page_size
+
+    HpaAutomationLogEntry:
+      type: object
+      description: "One change applied by HPA automation to a HorizontalPodAutoscaler or a KEDA ScaledObject."
+      properties:
+        event_id:
+          type: string
+          description: "ID of the change. Entries of the same change share it and differ by container."
+        started_at:
+          type: string
+          format: date-time
+          description: "Timestamp when the change was applied."
+          example: "2026-12-08T12:00:00Z"
+        cluster_name:
+          type: string
+          description: "Name of the cluster."
+          example: "cluster-1"
+        cluster_uid:
+          type: string
+          description: "UID of the cluster."
+          example: "cluster_1"
+        workload_id:
+          type: string
+          description: "ID of the workload."
+          example: "workload_1"
+        workload_name:
+          type: string
+          description: "Name of the workload."
+          example: "workload-1"
+        workload_type:
+          type: string
+          description: "Kind of the workload."
+          example: "Deployment"
+        namespace:
+          type: string
+          description: "Namespace of the workload."
+          example: "default"
+        container:
+          type: string
+          description: "Name of the container for a container-level trigger; empty for a workload-level change."
+        scaler_kind:
+          type: string
+          description: "Kind of the changed scaler: HorizontalPodAutoscaler or ScaledObject."
+          example: "HorizontalPodAutoscaler"
+        scaler_name:
+          type: string
+          description: "Name of the changed scaler."
+          example: "workload-1-hpa"
+        min_replicas_before:
+          type: integer
+          format: int32
+          nullable: true
+          description: "minReplicas before the change. Null when it was not part of the change or was not set."
+        min_replicas_after:
+          type: integer
+          format: int32
+          nullable: true
+          description: "minReplicas after the change. Null when it was not part of the change or was not set."
+        pod_cpu_trigger_before:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Pod-level CPU utilization target, in percent, before the change. Null when it was not part of the change or was not set."
+        pod_cpu_trigger_after:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Pod-level CPU utilization target, in percent, after the change. Null when it was not part of the change or was not set."
+        pod_memory_trigger_before:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Pod-level memory utilization target, in percent, before the change. Null when it was not part of the change or was not set."
+        pod_memory_trigger_after:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Pod-level memory utilization target, in percent, after the change. Null when it was not part of the change or was not set."
+        container_cpu_trigger_before:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Container-level CPU utilization target, in percent, before the change. Null when it was not part of the change or was not set."
+        container_cpu_trigger_after:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Container-level CPU utilization target, in percent, after the change. Null when it was not part of the change or was not set."
+        container_memory_trigger_before:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Container-level memory utilization target, in percent, before the change. Null when it was not part of the change or was not set."
+        container_memory_trigger_after:
+          type: integer
+          format: int32
+          nullable: true
+          description: "Container-level memory utilization target, in percent, after the change. Null when it was not part of the change or was not set."
+      required:
+        - event_id
+        - started_at
+        - cluster_name
+        - cluster_uid
+        - workload_id
+        - workload_name
+        - workload_type
+        - namespace
+        - container
+        - scaler_kind
+        - scaler_name
+        - min_replicas_before
+        - min_replicas_after
+        - pod_cpu_trigger_before
+        - pod_cpu_trigger_after
+        - pod_memory_trigger_before
+        - pod_memory_trigger_after
+        - container_cpu_trigger_before
+        - container_cpu_trigger_after
+        - container_memory_trigger_before
+        - container_memory_trigger_after
+
+    KarpenterAuditStatus:
+      type: string
+      description: "Outcome of the node group change."
+      enum: [ success, failure ]
+      example: success
+
+    KarpenterAutomationLogEntry:
+      type: object
+      description: "One Karpenter node group change attempted by automation."
+      properties:
+        event_id:
+          type: string
+          description: "ID of the change, unique within a cluster."
+        started_at:
+          type: string
+          format: date-time
+          description: "Timestamp when the change was attempted."
+          example: "2026-12-08T12:00:00Z"
+        cluster_name:
+          type: string
+          description: "Name of the cluster."
+          example: "cluster-1"
+        cluster_uid:
+          type: string
+          description: "UID of the cluster."
+          example: "cluster_1"
+        status:
+          $ref: "#/components/schemas/KarpenterAuditStatus"
+        failed_reason:
+          type: string
+          nullable: true
+          description: "The error a failed change ended with; null when there was none."
+        node_group:
+          $ref: "#/components/schemas/KarpenterNodeGroup"
+        rule:
+          type: string
+          nullable: true
+          description: "Recommendation rule that produced the change; null when not reported."
+        changes:
+          type: array
+          description: "Fields changed in the node group."
+          items:
+            $ref: "#/components/schemas/KarpenterChange"
+        realized_savings:
+          type: array
+          description: "Nodes removed after this change with their hourly price; empty when there are none."
+          items:
+            $ref: "#/components/schemas/KarpenterRealizedSaving"
+      required:
+        - event_id
+        - started_at
+        - cluster_name
+        - cluster_uid
+        - status
+        - failed_reason
+        - node_group
+        - rule
+        - changes
+        - realized_savings
+
+    KarpenterNodeGroup:
+      type: object
+      description: "The changed node group."
+      properties:
+        kind:
+          type: string
+          description: "Kind of the node group."
+          example: "NodePool"
+        name:
+          type: string
+          description: "Name of the node group."
+          example: "default"
+        uid:
+          type: string
+          description: "UID of the node group."
+      required:
+        - kind
+        - name
+        - uid
+
+    KarpenterChange:
+      type: object
+      description: "One changed field."
+      properties:
+        path:
+          type: string
+          description: "Path of the changed field: an RFC 9535 JSONPath without the leading $."
+        operation:
+          type: string
+          description: "Operation applied: add, replace or remove."
+          example: "replace"
+        before:
+          x-go-type: json.RawMessage
+          description: "Any JSON value; null when the field did not exist."
+        after:
+          x-go-type: json.RawMessage
+          description: "Any JSON value; null when the field was removed."
+      required:
+        - path
+        - operation
+        - before
+        - after
+
+    KarpenterRealizedSaving:
+      type: object
+      description: "One node removed after the change."
+      properties:
+        node:
+          type: string
+          description: "Name of the node."
+        instance_type:
+          type: string
+          description: "Instance type of the node; empty when not recorded."
+          example: "m5.large"
+        price_per_hour_usd:
+          type: number
+          format: double
+          description: "Hourly price of the node, in USD."
+          example: 0.096
+        removed_at:
+          type: string
+          format: date-time
+          description: "Timestamp when the node was removed."
+          example: "2026-12-08T12:00:00Z"
+      required:
+        - node
+        - instance_type
+        - price_per_hour_usd
+        - removed_at
+
+    BinpackingAuditStatus:
+      type: string
+      description: "Result of the drain: success, or the step a failed drain failed in."
+      enum: [ success, cordon_failed, eviction_failed, rescheduling_failed, termination_failed, stuck_terminating ]
+      example: success
+
+    BinpackingAutomationLogEntry:
+      type: object
+      description: "One finished node drain."
+      properties:
+        drain_id:
+          type: string
+          description: "ID of the drain."
+        started_at:
+          type: string
+          format: date-time
+          description: "Timestamp when the drain ran."
+          example: "2026-12-08T12:00:00Z"
+        cluster_name:
+          type: string
+          description: "Name of the cluster."
+          example: "cluster-1"
+        cluster_uid:
+          type: string
+          description: "UID of the cluster."
+          example: "cluster_1"
+        status:
+          $ref: "#/components/schemas/BinpackingAuditStatus"
+        failed_reason:
+          type: string
+          nullable: true
+          description: "The error a failed drain ended with; null when there was none."
+        is_dry_run:
+          type: boolean
+          description: "True for a drain that was only simulated: nothing was evicted, and the drain is not priced."
+        price:
+          type: number
+          format: double
+          nullable: true
+          description: "Hourly price of the node, in USD; null for a dry run."
+          example: 0.096
+        price_source:
+          type: string
+          nullable: true
+          enum: [ cur, list ]
+          description: "cur = billing data, list = list price; null for a custom or estimated price."
+        realized_savings:
+          type: number
+          format: double
+          nullable: true
+          description: "Monthly saving of a successful drain, in USD (price x 730 hours); null for a failed drain or a dry run."
+        idle_cost:
+          type: number
+          format: double
+          nullable: true
+          description: "Hourly cost of the node's unallocated resources, in USD; null when not available."
+        pods_count:
+          type: integer
+          format: int64
+          description: "Number of pods on the drained node."
+          example: 12
+        unevictable_pods_count:
+          type: integer
+          format: int64
+          description: "Number of those pods that were unevictable."
+          example: 0
+        node:
+          $ref: "#/components/schemas/BinpackingNode"
+      required:
+        - drain_id
+        - started_at
+        - cluster_name
+        - cluster_uid
+        - status
+        - failed_reason
+        - is_dry_run
+        - price
+        - price_source
+        - realized_savings
+        - idle_cost
+        - pods_count
+        - unevictable_pods_count
+        - node
+
+    BinpackingNode:
+      type: object
+      description: "The drained node as it was when the drain started."
+      properties:
+        name:
+          type: string
+          description: "Name of the node."
+        node_id:
+          type: string
+          description: "ID of the node."
+        instance_type:
+          type: string
+          description: "Instance type of the node."
+          example: "m5.large"
+        is_spot:
+          type: boolean
+          description: "Whether the node was a spot instance."
+        node_group:
+          type: string
+          description: "Node group of the node; empty when it has none."
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: "Creation time of the node; null when not recorded."
+        capacity:
+          $ref: "#/components/schemas/BinpackingResources"
+        allocatable:
+          $ref: "#/components/schemas/BinpackingResources"
+        allocated:
+          $ref: "#/components/schemas/BinpackingResources"
+      required:
+        - name
+        - node_id
+        - instance_type
+        - is_spot
+        - node_group
+        - created_at
+        - capacity
+        - allocatable
+        - allocated
+
+    BinpackingResources:
+      type: object
+      description: "Amount of resources. The GPU fields are 0 when there is no GPU."
+      properties:
+        cpu_millicores:
+          type: integer
+          format: int64
+          description: "CPU, in millicores."
+          example: 4000
+        memory_bytes:
+          type: integer
+          format: int64
+          description: "Memory, in bytes."
+          example: 17179869184
+        gpu_count:
+          type: number
+          format: double
+          description: "Number of GPUs."
+          example: 0
+        gpu_memory_bytes:
+          type: integer
+          format: int64
+          description: "GPU memory, in bytes."
+          example: 0
+      required:
+        - cpu_millicores
+        - memory_bytes
+        - gpu_count
+        - gpu_memory_bytes
 
     Money:
       type: object
