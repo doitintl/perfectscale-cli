@@ -15,7 +15,7 @@ import (
 var cliAuditEntries = map[string]string{
 	"hpa":        `{"event_id":"ev-1","started_at":"2026-12-08T12:00:00Z","cluster_name":"prod-a","cluster_uid":"cluster-1","workload_id":"wl-1","workload_name":"api","workload_type":"Deployment","namespace":"backend","container":"","scaler_kind":"ScaledObject","scaler_name":"api-so","min_replicas_before":2,"min_replicas_after":3,"pod_cpu_trigger_before":null,"pod_cpu_trigger_after":70,"pod_memory_trigger_before":null,"pod_memory_trigger_after":null,"container_cpu_trigger_before":null,"container_cpu_trigger_after":null,"container_memory_trigger_before":null,"container_memory_trigger_after":null}`,
 	"karpenter":  `{"event_id":"ev-2","started_at":"2026-12-08T12:00:00Z","cluster_name":"prod-a","cluster_uid":"cluster-1","status":"failure","failed_reason":"admission webhook\n\tdenied","node_group":{"kind":"NodePool","name":"default","uid":"np-1"},"rule":"consolidation","changes":[{"path":"['spec']","operation":"add","before":null,"after":1}],"realized_savings":[]}`,
-	"binpacking": `{"drain_id":"dr-1","started_at":"2026-12-08T12:00:00Z","cluster_name":"prod-a","cluster_uid":"cluster-1","status":"success","failed_reason":null,"is_dry_run":true,"price":null,"price_source":null,"realized_savings":70.084,"idle_cost":null,"pods_count":12,"unevictable_pods_count":0,"node":{"name":"node-1","node_id":"i-1","instance_type":"m5.large","is_spot":false,"node_group":"","created_at":null,"capacity":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0},"allocatable":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0},"allocated":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0}}}`,
+	"binpacking": `{"drain_id":"dr-1","started_at":"2026-12-08T12:00:00Z","cluster_name":"prod-a","cluster_uid":"cluster-1","status":"success","failed_reason":null,"is_dry_run":false,"price":0.096,"price_source":"list","realized_savings":70.084,"idle_cost":null,"pods_count":12,"unevictable_pods_count":0,"node":{"name":"node-1","node_id":"i-1","instance_type":"m5.large","is_spot":false,"node_group":"","created_at":null,"capacity":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0},"allocatable":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0},"allocated":{"cpu_millicores":1,"memory_bytes":1,"gpu_count":0,"gpu_memory_bytes":0}}}`,
 }
 
 // auditAPIServer serves the cluster list and one entry per audit endpoint, always announcing a next page.
@@ -95,7 +95,7 @@ func TestAutomationAuditCommandsTable(t *testing.T) {
 	for name, want := range map[string][]string{
 		"hpa":        {"ScaledObject/api-so", "2→3", "-→70"},
 		"karpenter":  {"default", "failure", "consolidation", "admission webhook denied"},
-		"binpacking": {"node-1", "m5.large", "success", "true", "70.08"},
+		"binpacking": {"node-1", "m5.large", "success", "false", "0.0960", "70.08"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, err := runNodegroupsCLI(t, server.URL, "automation", name+"-audit-logs")
@@ -131,6 +131,10 @@ func TestAutomationAuditCommandsRejectInvalidInput(t *testing.T) {
 		{"karpenter_page_size", []string{"karpenter-audit-logs", "--page-size", "101"}, "--page-size must be between 1 and 100"},
 		{"binpacking_page_size", []string{"binpacking-audit-logs", "--page-size", "1001"}, "--page-size must be between 1 and 1000"},
 		{"zero_page_size", []string{"hpa-audit-logs", "--page-size", "0"}, "--page-size must be between 1 and 5000"},
+		{"blank_namespace", []string{"hpa-audit-logs", "-n", ""}, "--namespace must not be empty"},
+		{"blank_among_namespaces", []string{"hpa-audit-logs", "-n", "payments", "-n", " "}, "--namespace must not be empty"},
+		{"karpenter_blank_node_group", []string{"karpenter-audit-logs", "-g", ""}, "--node-group must not be empty"},
+		{"binpacking_blank_node_group", []string{"binpacking-audit-logs", "-g", ""}, "--node-group must not be empty"},
 		{"bad_from", []string{"hpa-audit-logs", "--from", "yesterday"}, "--from must be RFC3339"},
 		{"bad_to", []string{"hpa-audit-logs", "--to", "today"}, "--to must be RFC3339"},
 		{"bad_since", []string{"hpa-audit-logs", "--since", "soon"}, "--since"},

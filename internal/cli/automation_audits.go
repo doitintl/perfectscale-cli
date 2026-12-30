@@ -23,8 +23,8 @@ const (
 )
 
 const auditRangeAndPaginationHelp = `Time range:
-  --from / --to accept RFC3339 (e.g. 2026-12-01T00:00:00Z). Entries older than
-  30 days are not available.
+  --from / --to accept RFC3339 (e.g. 2026-12-01T00:00:00Z). A --from
+  more than 30 days ago is rejected by the server.
   --since accepts a relative duration (e.g. 24h, 7d, 30m) and sets --from to
   now-since when --from is not provided.
 
@@ -232,17 +232,36 @@ func buildAuditLogsInput(c *ucli.Context, maxPageSize int) (api.AuditLogsInput, 
 		return api.AuditLogsInput{}, clierr.Usage("--page-size must be between 1 and %d", maxPageSize)
 	}
 
+	namespaces, err := auditFilterValues(c, "namespace")
+	if err != nil {
+		return api.AuditLogsInput{}, err
+	}
+	nodeGroups, err := auditFilterValues(c, "node-group")
+	if err != nil {
+		return api.AuditLogsInput{}, err
+	}
+
 	input := api.AuditLogsInput{
 		From:       from,
 		To:         to,
 		PageSize:   &pageSize,
-		Namespaces: trimAll(c.StringSlice("namespace")),
-		NodeGroups: trimAll(c.StringSlice("node-group")),
+		Namespaces: namespaces,
+		NodeGroups: nodeGroups,
 	}
 	if pageToken := strings.TrimSpace(c.String("page-token")); pageToken != "" {
 		input.PageToken = &pageToken
 	}
 	return input, nil
+}
+
+// auditFilterValues rejects a blank value: dropping it (e.g. an unset shell variable) would silently widen the query.
+func auditFilterValues(c *ucli.Context, flag string) ([]string, error) {
+	values := c.StringSlice(flag)
+	trimmed := trimAll(values)
+	if len(trimmed) != len(values) {
+		return nil, clierr.Usage("--%s must not be empty", flag)
+	}
+	return trimmed, nil
 }
 
 func renderAuditLogs[T any](rt *Runtime, page api.AuditLogPage[T], headers []string, row func(T) []string) error {
